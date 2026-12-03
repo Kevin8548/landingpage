@@ -178,19 +178,25 @@ export default function WorkshopManager({ eventId, eventTitle, eventDate, eventT
       row.folio ?? "Sin asignar",
       new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(row.created_at)),
     ]);
-    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...data]);
+    const worksheet = XLSX.utils.aoa_to_sheet([[`Taller: ${item.titulo}`], [`Evento: ${eventTitle}`], [], headers, ...data]);
+    worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: headers.length - 1 } }];
     worksheet["!cols"] = [{ wch: 17 }, { wch: 32 }, { wch: 36 }, { wch: 12 }, { wch: 10 }, { wch: 18 }, { wch: 24 }];
-    worksheet["!autofilter"] = { ref: `A1:G${Math.max(1, data.length + 1)}` };
+    worksheet["!autofilter"] = { ref: `A4:G${Math.max(4, data.length + 4)}` };
+    worksheet["!freeze"] = { xSplit: 0, ySplit: 4, topLeftCell: "A5", activePane: "bottomLeft", state: "frozen" };
     Object.keys(worksheet).filter((address) => !address.startsWith("!")).forEach((address) => {
       const cell = worksheet[address];
       const rowIndex = Number(address.match(/\d+$/)?.[0] ?? "1");
       if (rowIndex === 1) {
+        cell.s = { font: { bold: true, sz: 16, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "123D2B" } }, alignment: { horizontal: "center", vertical: "center" } };
+      } else if (rowIndex === 2) {
+        cell.s = { font: { italic: true, color: { rgb: "426354" } }, fill: { fgColor: { rgb: "EAF2EC" } }, alignment: { vertical: "center" } };
+      } else if (rowIndex === 4) {
         cell.s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "174C34" } }, alignment: { vertical: "center" }, border: { bottom: { style: "medium", color: { rgb: "E9A820" } } } };
       } else {
         cell.s = { font: { color: { rgb: "20252B" } }, fill: rowIndex % 2 === 0 ? { fgColor: { rgb: "F1F6F2" } } : { fgColor: { rgb: "FFFFFF" } }, alignment: { vertical: "center" }, border: { bottom: { style: "hair", color: { rgb: "DDE5DF" } } } };
       }
     });
-    worksheet["!rows"] = [{ hpt: 26 }, ...data.map(() => ({ hpt: 21 }))];
+    worksheet["!rows"] = [{ hpt: 24 }, { hpt: 22 }, { hpt: 8 }, { hpt: 26 }, ...data.map(() => ({ hpt: 21 }))];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Inscritos");
     const safeTitle = item.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "taller";

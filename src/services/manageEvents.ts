@@ -14,9 +14,11 @@ export type ManagedEvent = {
   imagen_url: string | null;
   tipo: EventType;
   modalidad: string | null;
+  is_archived: boolean;
+  show_on_landingpage: boolean;
 };
 
-export type EventPayload = Omit<ManagedEvent, "id" | "imagen_url"> & {
+export type EventPayload = Omit<ManagedEvent, "id" | "imagen_url" | "is_archived" | "show_on_landingpage"> & {
   imageDataUrl?: string;
   removeImage?: boolean;
 };
@@ -24,7 +26,7 @@ export type EventPayload = Omit<ManagedEvent, "id" | "imagen_url"> & {
 export async function listManagedEvents(): Promise<ManagedEvent[]> {
   const { data, error } = await supabase
     .from("events")
-    .select("id, titulo, descripcion, fecha_inicio, fecha_fin, lugar, audiencia, link_registro, imagen_url, tipo, modalidad")
+    .select("id, titulo, descripcion, fecha_inicio, fecha_fin, lugar, audiencia, link_registro, imagen_url, tipo, modalidad, is_archived, show_on_landingpage")
     .order("fecha_inicio", { ascending: true });
   if (error) throw error;
   return data as ManagedEvent[];
@@ -52,6 +54,12 @@ export async function createManagedEvent(event: EventPayload) {
 export async function updateManagedEvent(id: string, event: EventPayload) {
   const response = await invokeManageEvents<{ event: ManagedEvent }>({ operation: "update", id, event });
   if (!response.event) throw new Error("No se recibió el evento actualizado.");
+  return response.event;
+}
+
+export async function updateManagedEventState(id: string, state: { is_archived?: boolean; show_on_landingpage?: boolean }) {
+  const response = await invokeManageEvents<{ event: ManagedEvent }>({ operation: "set_state", id, ...state });
+  if (!response.event) throw new Error("No se recibió el estado actualizado del evento.");
   return response.event;
 }
 
