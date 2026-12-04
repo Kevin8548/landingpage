@@ -2210,10 +2210,19 @@ html:not(.dark) .dashboard-birth-date-picker__option-menu::-webkit-scrollbar-thu
 .dashboard-search input::placeholder { color:var(--dash-muted); opacity:.82; }
 .dashboard-search input::-webkit-search-cancel-button { cursor:pointer; }
 .dashboard-events-toolbar { display:flex; flex:1 1 520px; align-items:center; justify-content:flex-end; gap:10px; min-width:0; }
-.dashboard-event-filters { display:inline-flex; flex:0 0 auto; gap:4px; padding:4px; border:1px solid var(--dash-line); border-radius:10px; background:color-mix(in srgb,var(--dash-ink) 3%,transparent); }
-.dashboard-event-filters button { display:inline-flex; min-height:30px; align-items:center; gap:6px; padding:0 10px; border:1px solid transparent; border-radius:7px; color:var(--dash-muted); background:transparent; font:600 11px/1 "Inter",sans-serif; cursor:pointer; }
-.dashboard-event-filters button span { color:inherit; opacity:.72; }
-.dashboard-event-filters button:hover,.dashboard-event-filters button.is-selected { color:var(--dash-green); border-color:color-mix(in srgb,var(--dash-green) 34%,transparent); background:color-mix(in srgb,var(--dash-green) 10%,transparent); }
+.dashboard-event-filters { display:inline-flex; flex:0 0 auto; align-items:stretch; gap:18px; padding:0; border:0; border-bottom:1px solid var(--dash-line); background:transparent; }
+.dashboard-event-filters button { position:relative; display:inline-flex; min-height:38px; align-items:center; gap:6px; padding:0 1px; border:0; color:var(--dash-muted); background:transparent; font:500 12px/1 "Inter",sans-serif; cursor:pointer; transition:color .16s; }
+.dashboard-event-filters button:hover,.dashboard-event-filters button.is-selected { color:var(--dash-ink); }
+.dashboard-event-filters button.is-selected::after { position:absolute; right:0; bottom:-1px; left:0; height:2px; border-radius:2px 2px 0 0; background:var(--dash-green); content:""; }
+.dashboard-event-filter-count { color:var(--dash-muted); font:500 10px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+.dashboard-event-filters button.is-selected .dashboard-event-filter-count { color:var(--dash-green); }
+.dashboard-event-category-filters { display:flex; flex-wrap:wrap; align-items:center; gap:17px; margin:10px 0 14px; padding-bottom:2px; border-bottom:1px solid var(--dash-line); }
+.dashboard-event-category-filters__label { margin-right:2px; color:var(--dash-muted); font:500 10px/1 "JetBrains Mono",monospace; letter-spacing:.08em; text-transform:uppercase; }
+.dashboard-event-category-filters button { position:relative; display:inline-flex; min-height:32px; align-items:center; gap:5px; padding:0 1px; border:0; color:var(--dash-muted); background:transparent; font:500 11px/1 "Inter",sans-serif; cursor:pointer; transition:color .16s; }
+.dashboard-event-category-filters button span { color:var(--dash-muted); opacity:.72; font:500 10px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+.dashboard-event-category-filters button:hover,.dashboard-event-category-filters button.is-selected { color:var(--dash-ink); }
+.dashboard-event-category-filters button.is-selected::after { position:absolute; right:0; bottom:-3px; left:0; height:2px; border-radius:2px 2px 0 0; background:var(--dash-green); content:""; }
+.dashboard-event-category-filters button.is-selected span { color:var(--dash-green); opacity:1; }
 .dashboard-search-empty { display:grid; min-height:110px; place-items:center; padding:22px; border:1px dashed var(--dash-line); border-radius:12px; color:var(--dash-muted); font-size:13px; text-align:center; }
 .dashboard-project-search { width:min(100%,390px); margin:14px 0 16px; }
 .dashboard-event-row { overflow:visible; }
