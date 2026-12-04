@@ -38,6 +38,10 @@ export default function StudentActivities() {
     void (async () => {
       const { data: { session } } = await studentSupabase.auth.getSession();
       if (!session) { navigate("/acceso?tipo=alumno&returnTo=%2Falumno%2Factividades", { replace: true }); return; }
+      if (session.user.user_metadata?.must_change_password === true) {
+        navigate("/acceso?tipo=alumno&cambiar=1&returnTo=%2Falumno%2Factividades", { replace: true });
+        return;
+      }
       const { data: profile } = await studentSupabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
       const { data: rosterValid, error: rosterError } = await studentSupabase.rpc("student_roster_access_valid");
       if (rosterError) throw rosterError;

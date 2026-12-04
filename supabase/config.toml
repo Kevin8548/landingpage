@@ -457,3 +457,8 @@ entrypoint = "./functions/manage-workshops/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/manage-admins/index.ts"
+
+[functions.reset-student-password]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/reset-student-password/index.ts"

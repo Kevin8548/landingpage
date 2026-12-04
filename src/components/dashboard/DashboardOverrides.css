@@ -2204,6 +2204,137 @@ html:not(.dark) .dashboard-birth-date-picker__option-menu::-webkit-scrollbar-thu
 .dashboard-user-name { display:inline-flex; align-items:center; max-width:min(24vw,180px); min-height:34px; overflow:hidden; padding:0 6px; color:var(--dash-ink); font:600 12px/1 "Inter",sans-serif; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:520px) { .dashboard-user-name { max-width:104px; font-size:11px; } }
 
+/* Acciones uniformes dentro de todos los modales del dashboard. */
+.dashboard-modal__header > button {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  color: var(--dash-muted);
+  background: transparent;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.dashboard-modal__header > button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dash-green) 55%, var(--dash-line));
+  color: var(--dash-ink);
+  background: color-mix(in srgb, var(--dash-green) 8%, transparent);
+}
+.dashboard-modal__header > button:focus-visible,
+.dashboard-modal__footer > button:focus-visible,
+.dashboard-modal__footer > a:focus-visible {
+  outline: 2px solid var(--dash-green);
+  outline-offset: 2px;
+}
+.dashboard-modal__footer > button:not(.dashboard-primary-button),
+.dashboard-modal__footer > a:not(.dashboard-primary-button) {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  color: var(--dash-muted);
+  background: transparent;
+  font: 600 12px/1.2 "Inter", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.dashboard-modal__footer > button:not(.dashboard-primary-button):hover:not(:disabled),
+.dashboard-modal__footer > a:not(.dashboard-primary-button):hover {
+  border-color: color-mix(in srgb, var(--dash-green) 55%, var(--dash-line));
+  color: var(--dash-ink);
+  background: color-mix(in srgb, var(--dash-green) 7%, transparent);
+}
+.dashboard-modal__footer > button:not(.dashboard-primary-button):disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.dashboard-modal__footer > .dashboard-primary-button {
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+/* ConfirmProvider comparte el mismo lenguaje visual que las alertas del panel. */
+.dashboard-confirm-backdrop {
+  z-index: 1300;
+  padding: 20px;
+  background: rgba(3, 7, 5, .68);
+  backdrop-filter: blur(7px);
+}
+.dashboard-confirm-dialog {
+  max-width: 440px;
+  padding: 26px;
+  border-color: var(--dash-line, #e5ebe5);
+  border-radius: 18px;
+  color: var(--dash-ink, #17231d);
+  background: var(--dash-card, #fff);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .32);
+  font-family: "Inter", sans-serif;
+}
+.dashboard-confirm-dialog__title {
+  color: var(--dash-ink, #17231d);
+  font: 600 19px/1.35 "Unbounded", sans-serif;
+  letter-spacing: -.04em;
+}
+.dashboard-confirm-dialog__description { color: var(--dash-muted, #67736c); }
+.dashboard-confirm-dialog__cancel,
+.dashboard-confirm-dialog__confirm {
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--dash-line, #e5ebe5);
+  border-radius: 10px;
+  font: 600 12px/1 "Inter", sans-serif;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.dashboard-confirm-dialog__cancel {
+  color: var(--dash-muted, #67736c);
+  background: transparent;
+}
+.dashboard-confirm-dialog__cancel:hover {
+  color: var(--dash-ink, #17231d);
+  background: color-mix(in srgb, var(--dash-ink, #17231d) 5%, transparent);
+}
+.dashboard-confirm-dialog__confirm {
+  border-color: #176b3d;
+  color: #fff;
+  background: #176b3d;
+}
+.dashboard-confirm-dialog__confirm:hover { background: #10522e; transform: translateY(-1px); }
+.dashboard-confirm-dialog__confirm.is-danger { border-color: #b34a41; background: #b34a41; }
+.dashboard-confirm-dialog__confirm.is-danger:hover { background: #963a33; }
+.dashboard-confirm-dialog__cancel:focus-visible,
+.dashboard-confirm-dialog__confirm:focus-visible { outline: 2px solid #58b977; outline-offset: 2px; }
+
+html.dark .dashboard-modal__header > button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dash-green) 12%, #15181d);
+}
+html.dark .dashboard-modal__footer > button:not(.dashboard-primary-button):hover:not(:disabled),
+html.dark .dashboard-modal__footer > a:not(.dashboard-primary-button):hover {
+  background: color-mix(in srgb, var(--dash-green) 12%, #15181d);
+}
+html.dark .dashboard-confirm-dialog {
+  --dash-ink: #f1f3f5;
+  --dash-muted: #a9b0ba;
+  --dash-line: #343b45;
+  --dash-card: #171b21;
+}
+html.dark .dashboard-confirm-dialog__confirm { border-color: #237a49; background: #237a49; }
+html.dark .dashboard-confirm-dialog__confirm:hover { background: #2a9056; }
+html.dark .dashboard-confirm-dialog__confirm.is-danger { border-color: #b34a41; background: #b34a41; }
+
+@media (max-width: 560px) {
+  .dashboard-confirm-backdrop { padding: 14px; }
+  .dashboard-confirm-dialog { padding: 22px; border-radius: 16px; }
+  .dashboard-modal__footer > button:not(.dashboard-primary-button),
+  .dashboard-modal__footer > a:not(.dashboard-primary-button) { min-height: 42px; }
+}
+
 .dashboard-search { display:flex; flex:0 1 380px; align-items:center; gap:9px; min-width:min(260px,100%); min-height:42px; padding:0 12px; border:1px solid var(--dash-line); border-radius:10px; color:var(--dash-muted); background:color-mix(in srgb,var(--dash-ink) 3%,transparent); transition:border-color .16s,box-shadow .16s; }
 .dashboard-search:focus-within { border-color:color-mix(in srgb,var(--dash-green) 70%,var(--dash-line)); box-shadow:0 0 0 3px color-mix(in srgb,var(--dash-green) 12%,transparent); }
 .dashboard-search input { width:100%; min-width:0; padding:0; border:0; outline:0; color:var(--dash-ink); background:transparent; font:500 12px/1.4 "Inter",sans-serif; }
@@ -2237,3 +2368,14 @@ html:not(.dark) .dashboard-birth-date-picker__option-menu::-webkit-scrollbar-thu
 .dashboard-event-more__menu button.is-danger:hover { color:#b23b34; border-color:transparent; background:color-mix(in srgb,#c65c52 10%,transparent); }
 .dashboard-event-more__divider { height:1px; margin:3px 4px; background:var(--dash-line); }
 @media (max-width:640px) { .dashboard-section-heading:has(.dashboard-search) { flex-direction:column; align-items:stretch; } .dashboard-events-toolbar { width:100%; flex:0 0 auto; flex-direction:column; align-items:stretch; } .dashboard-event-filters { align-self:flex-start; } .dashboard-search { width:100%; max-width:none; min-width:0; flex:0 0 auto; } }
+
+/* Admin-issued student password recovery */
+.padron-reset-modal { width: min(480px, 100%); padding: 0; overflow: hidden; }
+.padron-reset-modal__body { display: grid; gap: 14px; padding: 22px 26px; color: var(--text); }
+.padron-reset-modal__body p { margin: 0; line-height: 1.55; color: var(--text-muted); }
+.padron-reset-modal__body p strong { color: var(--text); }
+.padron-reset-modal__body code { display: block; overflow-wrap: anywhere; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: 600 16px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; user-select: all; }
+.padron-reset-modal__body .dashboard-primary-button { justify-self: start; }
+.padron-reset-modal > .dashboard-modal__footer { margin: 0; padding: 14px 26px 20px; border-top: 1px solid var(--line); }
+.padron-reset-spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: padron-reset-spin .7s linear infinite; }
+@keyframes padron-reset-spin { to { transform: rotate(360deg); } }

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { 
   ChevronLeft, ChevronRight, ChevronDown, LayoutDashboard, CalendarDays, FolderKanban, ShieldCheck, Users,
-  LogOut, Menu, X, Upload, FileText, Plus, Pencil, Trash2, Search, Download, Check
+  LogOut, Menu, X, Upload, FileText, Plus, Pencil, Trash2, Search, Download, Check, KeyRound, Copy
 } from "lucide-react";
 import { AnimatedThemeToggler } from "../components/ui/AnimatedThemeToggler";
 import { supabase } from "../lib/supabase";
@@ -15,6 +15,7 @@ import "../components/dashboard/DashboardOverrides.css";
 import { showDashboardAlert } from "../lib/dashboardAlerts";
 import { userFacingError } from "../lib/userFacingErrors";
 import DashboardSelect from "../components/dashboard/DashboardSelect";
+import { resetStudentPassword } from "../services/studentAccounts";
 
 type Alumno = {
   id?: string;
@@ -248,6 +249,9 @@ export default function PadronAdmin() {
   const [assigningFolioId, setAssigningFolioId] = useState<string | null>(null);
   const [folioDraft, setFolioDraft] = useState("");
   const [isSavingFolio, setIsSavingFolio] = useState(false);
+  const [resettingStudentId, setResettingStudentId] = useState<string | null>(null);
+  const [studentCredential, setStudentCredential] = useState<{ nombre: string; matricula: string; temporaryPassword: string } | null>(null);
+  const [copiedStudentPassword, setCopiedStudentPassword] = useState(false);
 
   // Modales
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
@@ -634,6 +638,41 @@ export default function PadronAdmin() {
     }
   };
 
+  const resetAlumnoPassword = async (alumno: Alumno) => {
+    if (!alumno.id || !alumno.registrado) return;
+    const name = `${alumno.nombre} ${alumno.apellido_paterno}`.trim();
+    const confirmation = await showDashboardAlert({
+      icon: "warning",
+      title: "Restablecer contraseña",
+      text: `La contraseña actual de ${name} dejará de funcionar. Se generará una temporal que tendrás que entregarle directamente.`,
+      showCancelButton: true,
+      confirmButtonText: "Generar temporal",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+    });
+    if (!confirmation.isConfirmed) return;
+    setResettingStudentId(alumno.id);
+    try {
+      const result = await resetStudentPassword(alumno.id);
+      setStudentCredential({ nombre: name, matricula: result.matricula, temporaryPassword: result.temporaryPassword });
+      setCopiedStudentPassword(false);
+    } catch (reason) {
+      void showDashboardAlert({ icon: "error", title: "No se pudo restablecer", text: userFacingError(reason, "Inténtalo de nuevo o actualiza el padrón.") });
+    } finally {
+      setResettingStudentId(null);
+    }
+  };
+
+  const copyStudentPassword = async () => {
+    if (!studentCredential) return;
+    try {
+      await navigator.clipboard.writeText(studentCredential.temporaryPassword);
+      setCopiedStudentPassword(true);
+    } catch {
+      void showDashboardAlert({ icon: "info", title: "Copia manual", text: "Selecciona y copia la contraseña temporal mostrada." });
+    }
+  };
+
   return (
     <main className="dashboard-page">
       <aside className={`dashboard-sidebar ${isSidebarOpen ? "is-open" : ""} ${isSidebarCollapsed ? "is-collapsed" : ""}`}>
@@ -750,6 +789,7 @@ export default function PadronAdmin() {
                             )}
                           </td>
                           <td style={{ padding: "1rem", textAlign: "right", display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+                            {alumno.registrado && <button type="button" className="padron-action-button" onClick={() => void resetAlumnoPassword(alumno)} disabled={resettingStudentId === alumno.id} aria-label={`Restablecer contraseña de ${alumno.nombre} ${alumno.apellido_paterno}`} title="Restablecer contraseña">{resettingStudentId === alumno.id ? <span className="padron-reset-spinner" aria-hidden="true"/> : <KeyRound size={15}/>}</button>}
                             <button className="padron-action-button" onClick={() => openEditor(alumno)} aria-label="Editar">
                               <Pencil size={15} />
                             </button>
@@ -929,6 +969,24 @@ export default function PadronAdmin() {
                 </button>
               )}
             </div>
+          </section>
+        </div>
+      )}
+
+      {studentCredential && (
+        <div className="dashboard-modal-backdrop" onMouseDown={() => setStudentCredential(null)}>
+          <section className="dashboard-modal padron-reset-modal" role="dialog" aria-modal="true" aria-labelledby="padron-reset-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="dashboard-modal__header">
+              <div><p className="dashboard-eyebrow">ACCESO DEL ALUMNO</p><h2 id="padron-reset-title">Contraseña temporal lista</h2></div>
+              <button type="button" onClick={() => setStudentCredential(null)} aria-label="Cerrar"><X size={20}/></button>
+            </div>
+            <div className="padron-reset-modal__body">
+              <p><strong>{studentCredential.nombre}</strong><br/><span>{studentCredential.matricula}</span></p>
+              <p>Entrégale esta contraseña directamente. La anterior ya dejó de funcionar. Al iniciar sesión en la PWA se le pedirá crear una nueva.</p>
+              <code>{studentCredential.temporaryPassword}</code>
+              <button type="button" className="dashboard-primary-button" onClick={() => void copyStudentPassword()}>{copiedStudentPassword ? <Check size={16}/> : <Copy size={16}/>} {copiedStudentPassword ? "Copiada" : "Copiar contraseña"}</button>
+            </div>
+            <div className="dashboard-modal__footer"><button type="button" onClick={() => setStudentCredential(null)}>Cerrar</button></div>
           </section>
         </div>
       )}
