@@ -140,3 +140,33 @@
   .student-activities__modal-footer button { width:100%; }
   .student-activities__registration { align-items:flex-start; flex-direction:column; padding:18px; }
 }
+
+.student-activities__topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-activities__settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 14px 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--glass) 78%, transparent);
+  font: 600 11px/1 "JetBrains Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.student-activities__settings:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 8%, var(--bg));
+}

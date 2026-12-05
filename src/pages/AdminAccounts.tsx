@@ -12,6 +12,7 @@ import { useAdminName } from "../lib/useAdminName";
 import { createAdminAccount, deleteAdminAccount, listAdminAccounts, updateCurrentAdminName, type AdminAccount, type AdminAccountInput } from "../services/adminAccounts";
 import "../components/dashboard/Dashboard.css";
 import "../components/dashboard/DashboardOverrides.css";
+import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
 
 const emptyName = { nombre: "", apellido_paterno: "", apellido_materno: "" };
 
@@ -146,7 +147,7 @@ export default function AdminAccounts() {
       <button className="dashboard-sidebar-collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? "Expandir menú" : "Contraer menú"}>{collapsed ? <ChevronRight size={18}/> : <ChevronLeft size={18}/>}</button>
       <div className="dashboard-brand"><span className="dashboard-brand__mark">UTT</span><span>Universidad Tecnológica<br/>de Tlaxcala</span><button className="dashboard-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú"><X size={19}/></button></div>
       <nav className="dashboard-nav" aria-label="Navegación del panel"><Link to="/dashboard"><LayoutDashboard size={18}/>Resumen</Link><Link to="/dashboard/eventos"><CalendarDays size={18}/>Eventos</Link><Link to="/dashboard/proyectos"><FolderKanban size={18}/>Proyectos</Link><Link to="/dashboard/padron"><Users size={18}/>Padrón de Alumnos</Link>{isPrimaryAdmin === true && <Link className="is-active" to="/dashboard/administradores"><ShieldCheck size={18}/>Administradores</Link>}<Link to="/dashboard/eventos?crear=1"><Plus size={18}/>Crear evento</Link></nav>
-      <div className="dashboard-sidebar__bottom"><div className="dashboard-profile"><span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span><div><strong>{fullName ?? " "}</strong><small>Control de accesos</small></div></div><button type="button" onClick={() => void signOut()} className="dashboard-signout"><LogOut size={17}/>Salir al sitio</button></div>
+      <div className="dashboard-sidebar__bottom"><AdminSidebarProfile subtitle="Control de accesos" /><button type="button" onClick={() => void signOut()} className="dashboard-signout"><LogOut size={17}/>Salir al sitio</button></div>
     </aside>
     <section className="dashboard-content">
       <header className="dashboard-topbar"><button className="dashboard-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú"><Menu size={21}/></button><div className="dashboard-breadcrumb"><Link to="/dashboard">Panel</Link><span>/</span><strong>Administradores</strong></div><div className="dashboard-topbar__actions"><AnimatedThemeToggler className="dashboard-theme-toggle"/><span className="dashboard-avatar dashboard-avatar--small" aria-label={fullName ? `Sesión de ${fullName}` : "Sesión administrativa"} title={fullName ?? undefined}>{fullName?.charAt(0) ?? " "}</span></div></header>

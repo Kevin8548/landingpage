@@ -12,6 +12,7 @@ import WorkshopManager from "../components/dashboard/WorkshopManager";
 import "../components/dashboard/Dashboard.css";
 import "../components/dashboard/DashboardOverrides.css";
 import { createManagedEvent, deleteManagedEvent, listManagedEvents, updateManagedEvent, updateManagedEventState, type EventType, type ManagedEvent } from "../services/manageEvents";
+import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
 
 function toDateValue(date: Date) {
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -359,7 +360,7 @@ export default function Events() {
       </button>
       <div className="dashboard-brand"><span className="dashboard-brand__mark">UTT</span><span>Universidad Tecnológica<br />de Tlaxcala</span><button className="dashboard-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú"><X size={19}/></button></div>
       <nav className="dashboard-nav" aria-label="Navegación del panel"><Link to="/dashboard"><LayoutDashboard size={18}/>Resumen</Link><Link className="is-active" to="/dashboard/eventos"><CalendarDays size={18}/>Eventos <span className={isLoadingEvents ? "dashboard-count-placeholder placeholder-glow" : ""}>{isLoadingEvents ? "" : events.length}</span></Link><Link to="/dashboard/proyectos"><FolderKanban size={18}/>Proyectos</Link><Link to="/dashboard/padron"><Users size={18}/>Padrón de Alumnos</Link>{isPrimaryAdmin === true && <Link to="/dashboard/administradores"><ShieldCheck size={18}/>Administradores</Link>}<button type="button" onClick={openCreator}><Plus size={18}/>Crear evento</button></nav>
-      <div className="dashboard-sidebar__bottom"><div className="dashboard-profile"><span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span><div><strong>{fullName ?? " "}</strong><small>Panel de eventos</small></div></div><Link to="/" className="dashboard-signout"><LogOut size={17}/>Salir al sitio</Link></div>
+      <div className="dashboard-sidebar__bottom"><AdminSidebarProfile subtitle="Panel de eventos" /><Link to="/" className="dashboard-signout"><LogOut size={17}/>Salir al sitio</Link></div>
     </aside>
 
     <section className="dashboard-content"><header className="dashboard-topbar">

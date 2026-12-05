@@ -16,6 +16,7 @@ import { showDashboardAlert } from "../lib/dashboardAlerts";
 import { userFacingError } from "../lib/userFacingErrors";
 import DashboardSelect from "../components/dashboard/DashboardSelect";
 import { resetStudentPassword } from "../services/studentAccounts";
+import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
 
 type Alumno = {
   id?: string;
@@ -693,7 +694,7 @@ export default function PadronAdmin() {
           <Link to="/dashboard/eventos?crear=1"><Plus size={18}/>Crear evento</Link>
         </nav>
         <div className="dashboard-sidebar__bottom">
-          <div className="dashboard-profile"><span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span><div><strong>{fullName ?? " "}</strong><small>Panel principal</small></div></div>
+          <AdminSidebarProfile subtitle="Panel principal" />
           <Link to="/" className="dashboard-signout"><LogOut size={17}/>Salir al sitio</Link>
         </div>
       </aside>

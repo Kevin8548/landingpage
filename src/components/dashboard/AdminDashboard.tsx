@@ -27,6 +27,7 @@ import { AnimatedThemeToggler } from "../ui/AnimatedThemeToggler";
 import PreviewMenu from "../ui/PreviewMenu";
 import "./Dashboard.css";
 import "./DashboardOverrides.css";
+import AdminSidebarProfile from "./AdminSidebarProfile";
 
 const parseISO = (iso: string) => new Date(`${iso}T00:00:00`);
 
@@ -202,14 +203,7 @@ export default function AdminDashboard() {
         </nav>
 
         <div className="dashboard-sidebar__bottom">
-          <div className="dashboard-profile">
-            <span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span>
-
-            <div>
-              <strong>{fullName ?? " "}</strong>
-              <small>Panel de eventos</small>
-            </div>
-          </div>
+          <AdminSidebarProfile subtitle="Panel de eventos" />
 
           <button
             type="button"
