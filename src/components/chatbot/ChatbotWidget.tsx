@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { getEventsFromSupabase } from "../../services/queries";
 import { events as seedEvents, type EventItem } from "../../data/eventos";
 import { X, Send, Bot, Sparkles, RefreshCw, ChevronRight } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { handleUserMessage, type QuizState, type BotAction } from "./chatbotEngine";
 
 
@@ -33,6 +33,34 @@ interface ChatMessage {
     });
     }
 
+    function playNotificationSound() {
+        try {
+            const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+
+            const playTone = (freq: number, start: number, duration: number) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + duration);
+            };
+
+            playTone(784, now, 0.14);        
+            playTone(1046.5, now + 0.12, 0.22); 
+            setTimeout(() => void ctx.close(), 500);
+        } catch {
+        }
+    }
+
     export default function ChatbotWidget() {
     const [isOpen, setIsOpen] = useState(false);
     // Estado inicial con los eventos de respaldo
@@ -60,6 +88,32 @@ interface ChatMessage {
     });
 
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const [showCareerPrompt, setShowCareerPrompt] = useState(false);
+    const hasTriggeredCareerPrompt = useRef(false);
+
+    useEffect(() => {
+      if (pathname !== "/" || hasTriggeredCareerPrompt.current) return;
+
+      const checkCareersEnd = () => {
+        if (hasTriggeredCareerPrompt.current) return;
+        const section = document.getElementById("carreras");
+        if (!section) return;
+
+        const rect = section.getBoundingClientRect();
+        // Se activa cuando el usuario llega al final de la sección de Carreras
+        if (rect.height > 0 && rect.top < 0 && rect.bottom <= window.innerHeight * 0.85) {
+          hasTriggeredCareerPrompt.current = true;
+          if (!isOpen) {
+            setShowCareerPrompt(true);
+            playNotificationSound();
+          }
+        }
+      };
+
+      window.addEventListener("scroll", checkCareersEnd, { passive: true });
+      return () => window.removeEventListener("scroll", checkCareersEnd);
+    }, [pathname, isOpen]);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Mensaje inicial de bienvenida (HU-08)
@@ -161,27 +215,84 @@ interface ChatMessage {
         });
         setMessages([initialMessage]);
     };
+    const handleStartVocationalFromPrompt = () => {
+      setShowCareerPrompt(false);
+      setIsOpen(true);
+      handleSendMessage("Quiero realizar un test vocacional");
+    };
 
     return (
         <div className="fixed bottom-5 right-5 z-50 font-sans">
         {/* Botón flotante para abrir/cerrar (HU-08) */}
         {!isOpen && (
+          <div className="flex flex-col items-end gap-3">
+            {showCareerPrompt && (
+              <div
+                role="status"
+                className="relative w-[275px] rounded-2xl border border-emerald-400/40 bg-[#0d1812]/95 p-4 text-left text-slate-100 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300"
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowCareerPrompt(false)}
+                  aria-label="Cerrar sugerencia"
+                  className="absolute right-2.5 top-2.5 rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <p className="pr-5 text-xs font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Asistente UTT
+                </p>
+                <p className="mt-1.5 text-[13px] leading-snug text-slate-200">
+                  ¿Aún no decides carrera? ¿Quieres realizar un <strong className="text-white">test vocacional</strong>?
+                </p>
+
+                <div className="mt-2.5 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleStartVocationalFromPrompt}
+                    className="flex-1 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+                  >
+                    Sí, hacer test
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCareerPrompt(false)}
+                    className="rounded-lg border border-white/15 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Luego
+                  </button>
+                </div>
+              </div>
+            )}
+
             <button
-            onClick={() => setIsOpen(true)}
-            className="group relative flex items-center gap-3 px-4 py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 border border-emerald-300/30 cursor-pointer"
-            aria-label="Abrir asistente virtual"
+              onClick={() => {
+                setShowCareerPrompt(false);
+                setIsOpen(true);
+              }}
+              className="group relative flex items-center gap-3 px-4 py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 border border-emerald-300/30 cursor-pointer"
+              aria-label="Abrir asistente virtual"
             >
-            <div className="relative">
+              <div className="relative">
                 <Bot className="w-6 h-6 text-slate-950" />
-                <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-300 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-teal-200"></span>
-                </span>
-            </div>
-            <span className="text-sm font-bold tracking-wide hidden lg:inline">
+                {showCareerPrompt ? (
+                  <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-slate-950 shadow-md animate-bounce">
+                    1
+                  </span>
+                ) : (
+                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-300 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-teal-200"></span>
+                  </span>
+                )}
+              </div>
+              <span className="text-sm font-bold tracking-wide hidden lg:inline">
                 Asistente Virtual
-            </span>
+              </span>
             </button>
+          </div>
         )}
 
         {/* Ventana del Chatbot */}
