@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import {
   FaFacebookF,
   FaInstagram,
@@ -13,8 +12,6 @@ import {
 import { SocialLinks } from "../ui/SocialLinks";
 
 const Footer = () => {
-  const navigate = useNavigate();
-
   const footerSocials = [
     {
       icon: <FaFacebookF />,
@@ -242,17 +239,6 @@ const Footer = () => {
           </div>
 
 
-          <button
-            type="button"
-            className="tid-nav-login"
-            onClick={() => navigate("/acceso")}
-          >
-            {/* <span className="tid-nav-login__icon">
-              <CircleUserRound size={20} strokeWidth={2} />
-            </span> */}
-
-            <span className="tid-nav-login__text">Universidad Tecnológica de Tlaxcala</span>
-          </button>
         </div>
       </div>
 

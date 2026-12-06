@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect } from "react";
 import {
   BrowserRouter,
+  Link,
   Route,
   Routes,
   useLocation,
@@ -79,7 +80,33 @@ function AppFooter() {
     return null;
   }
 
-  return <Footer />;
+  return (
+    <>
+      {pathname === "/" && (
+        <section className="border-y border-white/10 bg-[#07100b] px-6 py-14 text-center text-[#f7f5ee] sm:py-16">
+          <div className="mx-auto flex max-w-3xl flex-col items-center gap-4">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#3ddc84]">
+              Acceso a UTTHUB
+            </p>
+            <h2 className="text-2xl font-semibold sm:text-3xl">
+              ¿Listo para ingresar?
+            </h2>
+            <p className="max-w-xl text-sm leading-relaxed text-white/65 sm:text-base">
+              Alumnos y administradores pueden acceder a su espacio desde aquí.
+            </p>
+            <Link
+              to="/acceso"
+              className="mt-2 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#176b3d] px-7 py-3 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(23,107,61,0.25)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#20834d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3ddc84]"
+            >
+              Da clic aquí para iniciar sesión
+              <span aria-hidden="true" className="text-lg leading-none">↗</span>
+            </Link>
+          </div>
+        </section>
+      )}
+      <Footer />
+    </>
+  );
 }
 
 function AppChatbot() {
