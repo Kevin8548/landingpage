@@ -20,6 +20,7 @@ export type AdminAccountInput = {
 export type AdminAccount = AdminAccountInput & {
   id: string;
   created_at: string;
+  invitation_pending: boolean;
 };
 
 async function invokeAdminAccounts(body: Record<string, string>) {
@@ -34,12 +35,13 @@ async function invokeAdminAccounts(body: Record<string, string>) {
 }
 
 export async function createAdminAccount(input: AdminAccountInput) {
+  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}acceso?tipo=admin`;
   const { data, error } = await supabase.functions.invoke("create-admin", {
-    body: input,
+    body: { ...input, redirectTo },
     headers: await getAuthorizationHeader(),
   });
-  if (error || data?.error || !data?.temporaryPassword) throw new Error(data?.error ?? await edgeFunctionError(error, "No se pudo crear la cuenta administrativa."));
-  return data as { email: string; nombre: string; apellido_paterno: string; apellido_materno: string; temporaryPassword: string };
+  if (error || data?.error || data?.invitationSent !== true) throw new Error(data?.error ?? await edgeFunctionError(error, "No se pudo enviar la invitación administrativa."));
+  return data as { email: string; nombre: string; apellido_paterno: string; apellido_materno: string; invitationSent: true };
 }
 
 async function getAuthorizationHeader() {
@@ -64,4 +66,9 @@ export async function updateCurrentAdminName(input: Omit<AdminAccountInput, "ema
 
 export async function deleteAdminAccount(id: string) {
   await invokeAdminAccounts({ action: "delete", id });
+}
+
+export async function resendAdminInvite(id: string) {
+  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}acceso?tipo=admin&flujo=invitacion`;
+  return await invokeAdminAccounts({ action: "resend-invite", id, redirectTo }) as { success: true; email: string };
 }

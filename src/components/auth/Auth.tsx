@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole, UserRound } from "lucide-react";
 import { setAdminAuthenticated, setAdminFullName, setAdminPrimaryStatus } from "../../lib/adminAuth";
 import { userFacingError } from "../../lib/userFacingErrors";
-import { clearAdminRecoveryFlow, hasAdminRecoveryFlow, studentSupabase, supabase } from "../../lib/supabase";
+import { clearAdminInviteFlow, clearAdminRecoveryFlow, hasAdminInviteFlow, hasAdminRecoveryFlow, studentSupabase, supabase } from "../../lib/supabase";
 import "./Auth.css";
 
 type Audience = "student" | "admin";
@@ -95,6 +95,7 @@ export default function Auth() {
   const params = new URLSearchParams(location.search);
   const initialAudience = params.get("tipo");
   const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const isAdminInvite = hashParams.get("type") === "invite" || params.get("type") === "invite" || (initialAudience === "admin" && hashParams.get("type") === "signup") || params.get("flujo") === "invitacion" || hasAdminInviteFlow();
   // Supabase can return recovery links as implicit hash tokens or as a PKCE
   // query code. Recognize both before initializing the login screen.
   const isRecoveryRedirect = hashParams.get("type") === "recovery"
@@ -102,7 +103,7 @@ export default function Auth() {
     || (initialAudience === "admin" && params.has("code"))
     || hasAdminRecoveryFlow();
   const [audience, setAudience] = useState<Audience | null>(initialAudience === "alumno" ? "student" : initialAudience === "admin" || isRecoveryRedirect ? "admin" : null);
-  const [mode, setMode] = useState<Mode>(isRecoveryRedirect ? "reset-password" : params.get("activar") === "1" ? "activate" : params.get("cambiar") === "1" ? "change-password" : "login");
+  const [mode, setMode] = useState<Mode>(isRecoveryRedirect || isAdminInvite ? "reset-password" : params.get("activar") === "1" ? "activate" : params.get("cambiar") === "1" ? "change-password" : "login");
   const [matricula, setMatricula] = useState("");
   const [folio, setFolio] = useState("");
   const [email, setEmail] = useState("");
@@ -123,12 +124,8 @@ export default function Auth() {
         setMessage(null);
       }
     });
-    // The global listener in supabase.ts may capture PASSWORD_RECOVERY before
-    // this lazy-loaded screen subscribes; read its marker after subscribing.
-    if (hasAdminRecoveryFlow()) {
-      setAudience("admin");
-      setMode("reset-password");
-    }
+    // Recovery links are detected synchronously before this screen mounts,
+    // because Supabase may consume the URL fragment while initializing.
     return () => subscription.unsubscribe();
   }, []);
 
@@ -177,6 +174,7 @@ export default function Auth() {
         const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
         if (error) throw error;
         clearAdminRecoveryFlow();
+        clearAdminInviteFlow();
         const { data: { user }, error: userError } = await supabase.auth.getUser();
         if (userError || !user) throw userError ?? new Error("No se pudo verificar la cuenta.");
         const { data: profile, error: profileError } = await supabase.from("profiles").select("role,nombre,apellido_paterno,apellido_materno,is_primary_admin").eq("id", user.id).maybeSingle();
@@ -305,7 +303,7 @@ export default function Auth() {
           </div>
         </> : <>
           <button type="button" className="auth-change-role" onClick={() => { setAudience(null); setMessage(null); }}><ArrowLeft size={15}/> Cambiar tipo de acceso</button>
-          <div className="auth-form-heading"><span className="auth-form-heading__eyebrow">{isActivation ? "VALIDA TU CUENTA UTT" : isRecoveryRequest || mode === "reset-password" ? audience === "student" ? "RECUPERACIÓN DE CUENTA" : "RECUPERACIÓN ADMINISTRATIVA" : isSettingNewPassword ? audience === "student" ? "ACTUALIZA TU ACCESO" : "PRIMER ACCESO ADMINISTRATIVO" : audience === "student" ? "ACCESO DE ALUMNOS" : "ACCESO ADMINISTRATIVO"}</span><h2>{isActivation ? "Valida tu cuenta" : isRecoveryRequest ? "Recupera tu acceso" : isSettingNewPassword ? "Cambia tu contraseña" : audience === "student" ? "Hola, alumno" : "Bienvenido"}</h2><p>{isActivation ? "Confirma los datos del padrón y crea tu contraseña." : isRecoveryRequest ? "Te enviaremos un enlace al correo de tu cuenta administrativa." : mode === "reset-password" ? "Crea una contraseña nueva para volver a entrar al panel." : isStudentPasswordChange ? "Tu admin generó una contraseña temporal. Elige una nueva para continuar." : isPasswordChange ? "La contraseña temporal solo sirve para este primer ingreso." : audience === "student" ? "Ingresa con tu matrícula y contraseña." : "Ingresa con el correo de tu cuenta autorizada."}</p></div>
+          <div className="auth-form-heading"><span className="auth-form-heading__eyebrow">{isActivation ? "VALIDA TU CUENTA UTT" : isAdminInvite ? "INVITACIÓN ADMINISTRATIVA" : isRecoveryRequest || mode === "reset-password" ? audience === "student" ? "RECUPERACIÓN DE CUENTA" : "RECUPERACIÓN ADMINISTRATIVA" : isSettingNewPassword ? audience === "student" ? "ACTUALIZA TU ACCESO" : "PRIMER ACCESO ADMINISTRATIVO" : audience === "student" ? "ACCESO DE ALUMNOS" : "ACCESO ADMINISTRATIVO"}</span><h2>{isActivation ? "Valida tu cuenta" : isRecoveryRequest ? "Recupera tu acceso" : isSettingNewPassword ? isAdminInvite ? "Crea tu contraseña" : "Cambia tu contraseña" : audience === "student" ? "Hola, alumno" : "Bienvenido"}</h2><p>{isActivation ? "Confirma los datos del padrón y crea tu contraseña." : isRecoveryRequest ? "Te enviaremos un enlace al correo de tu cuenta administrativa." : isAdminInvite ? "Define una contraseña para activar tu acceso al panel administrativo." : mode === "reset-password" ? "Crea una contraseña nueva para volver a entrar al panel." : isStudentPasswordChange ? "Tu admin generó una contraseña temporal. Elige una nueva para continuar." : isPasswordChange ? "La contraseña temporal solo sirve para este primer ingreso." : audience === "student" ? "Ingresa con tu matrícula y contraseña." : "Ingresa con el correo de tu cuenta autorizada."}</p></div>
           <form className="auth-form" onSubmit={handleSubmit} autoComplete="off">
             {!isSettingNewPassword && (audience === "student" ? <label className="auth-field auth-field--full"><span>Matrícula</span><div className="auth-input-icon"><UserRound size={18}/><input className="auth-matricula-input" value={matricula} onChange={(e) => setMatricula(e.target.value.toUpperCase())} placeholder="Escribe tu matrícula" autoComplete="off" autoCapitalize="characters" spellCheck={false} required/></div></label> : <label className="auth-field auth-field--full"><span>Correo electrónico</span><div className="auth-input-icon"><GraduationCap size={18}/><input ref={emailInputRef} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="correo@institución.edu.mx" autoComplete="username" required/></div></label>)}
             {isActivation && <label className="auth-field auth-field--full"><span>Folio</span><input className="auth-activation-folio" value={folio} onChange={(e) => setFolio(e.target.value.replace(/\s+/g, "").toUpperCase())} placeholder="Ingresa tu folio" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={64} required/><small className="auth-help">Usa el folio que te entregó tu tutor.</small></label>}

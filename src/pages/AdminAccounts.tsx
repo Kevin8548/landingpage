@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Copy, FolderKanban, KeyRound, LayoutDashboard, LogOut, Menu, Plus, Search, ShieldCheck, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, FolderKanban, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Plus, Search, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { AnimatedThemeToggler } from "../components/ui/AnimatedThemeToggler";
 import { showDashboardAlert } from "../lib/dashboardAlerts";
 import { setAdminAuthenticated } from "../lib/adminAuth";
@@ -9,7 +9,7 @@ import { userFacingError } from "../lib/userFacingErrors";
 import { useDashboardSidebar } from "../lib/useDashboardSidebar";
 import { usePrimaryAdmin } from "../lib/usePrimaryAdmin";
 import { useAdminName } from "../lib/useAdminName";
-import { createAdminAccount, deleteAdminAccount, listAdminAccounts, updateCurrentAdminName, type AdminAccount, type AdminAccountInput } from "../services/adminAccounts";
+import { createAdminAccount, deleteAdminAccount, listAdminAccounts, resendAdminInvite, updateCurrentAdminName, type AdminAccount, type AdminAccountInput } from "../services/adminAccounts";
 import "../components/dashboard/Dashboard.css";
 import "../components/dashboard/DashboardOverrides.css";
 import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
@@ -31,10 +31,10 @@ export default function AdminAccounts() {
   const [saving, setSaving] = useState(false);
   const [savingMyName, setSavingMyName] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+  const [resendingId, setResendingId] = useState("");
   const [error, setError] = useState("");
   const [accountsError, setAccountsError] = useState("");
-  const [created, setCreated] = useState<{ email: string; nombre: string; apellido_paterno: string; apellido_materno: string; temporaryPassword: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [created, setCreated] = useState<{ email: string; nombre: string; apellido_paterno: string; apellido_materno: string } | null>(null);
   const canManage = Boolean(principalId && currentAdminId && principalId === currentAdminId);
   const normalizedAdminSearch = searchTerm.trim().toLocaleLowerCase("es-MX").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const filteredAccounts = accounts.filter((account) => [account.nombre, account.apellido_paterno, account.apellido_materno, account.email]
@@ -69,7 +69,7 @@ export default function AdminAccounts() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaving(true); setError(""); setCreated(null); setCopied(false);
+    setSaving(true); setError(""); setCreated(null);
     try {
       const result = await createAdminAccount({
         ...form,
@@ -103,12 +103,6 @@ export default function AdminAccounts() {
     }
   };
 
-  const copyPassword = async () => {
-    if (!created) return;
-    try { await navigator.clipboard.writeText(created.temporaryPassword); setCopied(true); }
-    catch { setError("No se pudo copiar. Selecciona y copia la contraseña temporal manualmente."); }
-  };
-
   const removeAccount = async (account: AdminAccount) => {
     const name = [account.nombre, account.apellido_paterno, account.apellido_materno].filter(Boolean).join(" ") || account.email;
     const confirmation = await showDashboardAlert({
@@ -132,6 +126,19 @@ export default function AdminAccounts() {
       setAccountsError(userFacingError(reason, "No se pudo eliminar la cuenta. Inténtalo de nuevo."));
     } finally {
       setDeletingId("");
+    }
+  };
+
+  const resendInvite = async (account: AdminAccount) => {
+    setResendingId(account.id);
+    setAccountsError("");
+    try {
+      await resendAdminInvite(account.id);
+      await showDashboardAlert({ icon: "success", title: "Invitación reenviada", text: `Se envió un nuevo enlace a ${account.email}.` });
+    } catch (reason) {
+      setAccountsError(userFacingError(reason, "No se pudo reenviar la invitación."));
+    } finally {
+      setResendingId("");
     }
   };
 
@@ -175,13 +182,13 @@ export default function AdminAccounts() {
 
           <section className="dashboard-events dashboard-admin-create">
             <div className="dashboard-section-heading"><div><p>ALTA AUTORIZADA</p><h2>Registrar administrador</h2></div><KeyRound size={20}/></div>
-            <p className="dashboard-admin-copy">Registra el nombre completo y correo de la persona. Se generará una contraseña temporal para su primer acceso.</p>
+            <p className="dashboard-admin-copy">Registra a la persona y enviaremos una invitación a su correo para que cree su propia contraseña.</p>
             {error && <p className="auth-message" role="alert">{error}</p>}
             {!created ? <form onSubmit={submit} className="dashboard-event-form">
               <div className="dashboard-admin-name-grid"><label>Nombre(s)<input value={form.nombre} onChange={(event) => updateForm("nombre", event.target.value)} autoComplete="given-name" required/></label><label>Apellido paterno<input value={form.apellido_paterno} onChange={(event) => updateForm("apellido_paterno", event.target.value)} autoComplete="family-name" required/></label><label>Apellido materno<input value={form.apellido_materno} onChange={(event) => updateForm("apellido_materno", event.target.value)} required/></label></div>
               <label>Correo electrónico<input type="email" value={form.email} onChange={(event) => updateForm("email", event.target.value)} autoComplete="off" required/></label>
-              <button type="submit" className="dashboard-primary-button" disabled={saving}>{saving ? "Creando cuenta…" : "Crear acceso"}<ShieldCheck size={16}/></button>
-            </form> : <div className="dashboard-admin-credential"><span className="dashboard-status"><i/> Cuenta creada</span><strong>{created.nombre} {created.apellido_paterno} {created.apellido_materno}</strong><span>{created.email}</span><p>Entrega esta contraseña temporal directamente a la persona. Solo se muestra ahora y deberá cambiarla al iniciar sesión.</p><code>{created.temporaryPassword}</code><button type="button" className="dashboard-primary-button" onClick={() => void copyPassword()}>{copied ? <Check size={16}/> : <Copy size={16}/>}{copied ? "Copiada" : "Copiar contraseña"}</button><button type="button" className="dashboard-admin-again" onClick={() => setCreated(null)}>Registrar otra cuenta</button></div>}
+              <button type="submit" className="dashboard-primary-button" disabled={saving}>{saving ? "Enviando invitación…" : "Enviar invitación"}<Mail size={16}/></button>
+            </form> : <div className="dashboard-admin-credential"><span className="dashboard-status"><i/> Invitación enviada</span><strong>{created.nombre} {created.apellido_paterno} {created.apellido_materno}</strong><span>{created.email}</span><p>La persona recibirá un enlace para crear su contraseña. Si no lo encuentra, puede revisar la carpeta de spam.</p><button type="button" className="dashboard-admin-again" onClick={() => setCreated(null)}>Registrar otra cuenta</button></div>}
           </section>
           </div>
 
@@ -190,7 +197,7 @@ export default function AdminAccounts() {
             {loadingAccounts ? <p className="dashboard-admin-copy">Cargando cuentas administrativas…</p> : accounts.length === 0 ? <p className="dashboard-admin-copy">No hay cuentas administrativas para mostrar.</p> : filteredAccounts.length === 0 ? <div className="dashboard-search-empty">No encontramos administradores con esa búsqueda.</div> : <div className="dashboard-admin-list__items">{filteredAccounts.map((account) => {
               const fullName = [account.nombre, account.apellido_paterno, account.apellido_materno].filter(Boolean).join(" ") || "Nombre pendiente";
               const isPrincipal = account.id === principalId;
-              return <article className="dashboard-admin-list__item" key={account.id}><span className="dashboard-avatar">{(account.nombre?.trim().charAt(0) || "A").toLocaleUpperCase("es-MX")}</span><div className="dashboard-admin-list__identity"><strong>{fullName}{isPrincipal && <span className="dashboard-admin-list__badge">Principal</span>}</strong><small>{account.email}</small></div>{!isPrincipal && <button type="button" className="dashboard-admin-list__delete" onClick={() => void removeAccount(account)} disabled={Boolean(deletingId)} aria-label={`Eliminar acceso de ${fullName}`} title="Eliminar acceso">{deletingId === account.id ? "Eliminando…" : <><Trash2 size={16}/>Eliminar</>}</button>}</article>;
+              return <article className="dashboard-admin-list__item" key={account.id}><span className="dashboard-avatar">{(account.nombre?.trim().charAt(0) || "A").toLocaleUpperCase("es-MX")}</span><div className="dashboard-admin-list__identity"><strong>{fullName}{isPrincipal && <span className="dashboard-admin-list__badge">Principal</span>}</strong><small>{account.email}</small><small className={`dashboard-admin-list__invitation ${account.invitation_pending ? "is-pending" : "is-active"}`}>{account.invitation_pending ? "Invitación pendiente" : "Acceso activo"}</small></div>{!isPrincipal && <div className="dashboard-admin-list__actions">{account.invitation_pending && <button type="button" className="dashboard-admin-list__resend" onClick={() => void resendInvite(account)} disabled={Boolean(resendingId || deletingId)} aria-label={`Reenviar invitación a ${fullName}`} title="Reenviar invitación">{resendingId === account.id ? "Enviando…" : <><Mail size={15}/>Reenviar</>}</button>}<button type="button" className="dashboard-admin-list__delete" onClick={() => void removeAccount(account)} disabled={Boolean(deletingId || resendingId)} aria-label={`Eliminar acceso de ${fullName}`} title="Eliminar acceso">{deletingId === account.id ? "Eliminando…" : <><Trash2 size={16}/>Eliminar</>}</button></div>}</article>;
             })}</div>}
           </section>
         </>}

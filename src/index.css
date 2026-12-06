@@ -10,7 +10,35 @@
   --muted: #93a49b;
   --line: rgba(247, 245, 238, 0.1);
   --glass: rgba(9, 16, 12, 0.55);
+  --app-scrollbar-track: #151a17;
+  --app-scrollbar-thumb: #46534a;
+  --app-scrollbar-thumb-hover: #66766b;
 }
+
+/* El sitio público y el acceso usan fondo oscuro; el panel es claro por defecto. */
+html:not(.dark):has(.dashboard-page) {
+  --app-scrollbar-track: #edf1ed;
+  --app-scrollbar-thumb: #aab5ad;
+  --app-scrollbar-thumb-hover: #829188;
+}
+
+html.dark {
+  --app-scrollbar-track: #151a17;
+  --app-scrollbar-thumb: #46534a;
+  --app-scrollbar-thumb-hover: #66766b;
+}
+
+/* Alinea los scrollbars nativos y anidados con el tema activo. */
+* {
+  scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track);
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-track { background: var(--app-scrollbar-track); }
+*::-webkit-scrollbar-thumb { border: 2px solid var(--app-scrollbar-track); border-radius: 8px; background: var(--app-scrollbar-thumb); }
+*::-webkit-scrollbar-thumb:hover { background: var(--app-scrollbar-thumb-hover); }
+*::-webkit-scrollbar-corner { background: var(--app-scrollbar-track); }
 
 html {
   overflow-x: clip;

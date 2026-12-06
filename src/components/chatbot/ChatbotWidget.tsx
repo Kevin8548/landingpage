@@ -58,6 +58,7 @@ interface ChatMessage {
             playTone(1046.5, now + 0.12, 0.22); 
             setTimeout(() => void ctx.close(), 500);
         } catch {
+            return;
         }
     }
 
