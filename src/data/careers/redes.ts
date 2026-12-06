@@ -65,12 +65,12 @@ export const redes: CareerDetail = {
       numero: 1,
       nivel: "Nivel de Fundamentos",
       materias: [
-        { nombre: "Inglés I", clave: false },
-        { nombre: "Desarrollo Humano y Valores", clave: false },
+        { nombre: "Inglés I", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Desarrollo Humano y Valores", clave: false, docentes: ["Anabel García Fernández de Lara"] },
         { nombre: "Fundamentos Matemáticos", clave: false },
-        { nombre: "Fundamentos de Redes", clave: true, descripcion: "Entiende el modelo OSI, TCP/IP, direccionamiento IP y cómo viajan los datos en el mundo digital." },
+        { nombre: "Fundamentos de Redes", clave: true, descripcion: "Entiende el modelo OSI, TCP/IP, direccionamiento IP y cómo viajan los datos en el mundo digital.", docentes: ["Juan Gabriel Valencia Muñoz"] },
         { nombre: "Física", clave: false },
-        { nombre: "Fundamentos de Programación", clave: true, descripcion: "Base lógica indispensable para automatizar tareas de red más adelante." },
+        { nombre: "Fundamentos de Programación", clave: true, descripcion: "Base lógica indispensable para automatizar tareas de red más adelante.", docentes: ["Elizabeth Cortes Ramos", "Angelina Briones Cerezo"] },
         { nombre: "Comunicación y Habilidades Digitales", clave: false }
       ]
     },
@@ -78,7 +78,7 @@ export const redes: CareerDetail = {
       numero: 2,
       nivel: "Infraestructura Básica",
       materias: [
-        { nombre: "Inglés II", clave: false },
+        { nombre: "Inglés II", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
         { nombre: "Habilidades Socioemocionales y Manejo de Conflictos", clave: false },
         { nombre: "Cálculo Diferencial", clave: false },
         { nombre: "Conmutación y Enrutamiento de Redes", clave: true, descripcion: "Domina la configuración de routers y switches para optimizar el tráfico de datos local y externo." },
@@ -91,39 +91,39 @@ export const redes: CareerDetail = {
       numero: 3,
       nivel: "Administración y Calidad",
       materias: [
-        { nombre: "Inglés III", clave: false },
+        { nombre: "Inglés III", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
         { nombre: "Desarrollo del Pensamiento y Toma de Decisiones", clave: false },
         { nombre: "Cálculo Integral", clave: false },
         { nombre: "Tópicos de Calidad para el Diseño de Software", clave: true, descripcion: "Aplica estándares de calidad al documentar y desplegar servicios de red." },
         { nombre: "Bases de Datos", clave: true, descripcion: "Aprende el diseño relacional y lenguaje SQL indispensable para la persistencia e infraestructura de datos." },
         { nombre: "Programación Orientada a Objetos", clave: false },
-        { nombre: "Proyecto Integrador I", clave: false }
+        { nombre: "Proyecto Integrador I", clave: false, docentes: ["Margarita Lima Esteban"] }
       ]
     },
     {
       numero: 4,
       nivel: "Escalabilidad y Programabilidad",
       materias: [
-        { nombre: "Inglés IV", clave: false },
-        { nombre: "Ética Profesional", clave: false },
+        { nombre: "Inglés IV", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Ética Profesional", clave: false, docentes: ["Anabel García Fernández de Lara", "Estefanía Escobar Pérez"] },
         { nombre: "Cálculo de Varias Variables", clave: false },
-        { nombre: "Escabilidad de Redes", clave: false },
-        { nombre: "Programación de Redes", clave: true, descripcion: "Automatiza tareas de administración utilizando scripts para una gestión de red más ágil y moderna." },
-        { nombre: "Centro de Datos", clave: true, descripcion: "Diseña y opera la infraestructura física y virtual que sostiene los servicios críticos." },
-        { nombre: "Infraestructura de Redes de Datos", clave: true, descripcion: "Planea topologías robustas y escalables para entornos empresariales." }
+        { nombre: "Escalabilidad de Redes", clave: false, docentes: ["Juan Gabriel Valencia Muñoz"] },
+        { nombre: "Programación de Redes", clave: true, descripcion: "Automatiza tareas de administración utilizando scripts para una gestión de red más ágil y moderna.", docentes: ["Juan Gabriel Valencia Muñoz"] },
+        { nombre: "Centro de Datos", clave: true, descripcion: "Diseña y opera la infraestructura física y virtual que sostiene los servicios críticos.", docentes: ["Juan Gabriel Valencia Muñoz"] },
+        { nombre: "Infraestructura de Redes de Datos", clave: true, descripcion: "Planea topologías robustas y escalables para entornos empresariales.", docentes: ["Juan Gabriel Valencia Muñoz"] }
       ]
     },
     {
       numero: 5,
       nivel: "Nube y Ciberseguridad",
       materias: [
-        { nombre: "Inglés V", clave: false },
+        { nombre: "Inglés V", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
         { nombre: "Liderazgo de Equipos de Alto Desempeño", clave: false },
         { nombre: "Ecuaciones Diferenciales", clave: false },
         { nombre: "Conexiones de Redes WAN", clave: true, descripcion: "Conecta sedes remotas con soluciones seguras y de alta disponibilidad." },
         { nombre: "Cómputo en la Nube", clave: true, descripcion: "Despliega y administra recursos en plataformas como AWS o Azure." },
-        { nombre: "Seguridad en Redes", clave: true, descripcion: "Implementa firewalls, políticas de cifrado y protocolos para proteger infraestructuras críticas contra ataques." },
-        { nombre: "Proyecto Integrador II", clave: false }
+        { nombre: "Seguridad en Redes", clave: true, descripcion: "Implementa firewalls, políticas de cifrado y protocolos para proteger infraestructuras críticas contra ataques.", docentes: ["Maricela Gress Roldán"] },
+        { nombre: "Proyecto Integrador II", clave: false, docentes: ["Margarita Lima Esteban"] }
       ]
     },
     {

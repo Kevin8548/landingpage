@@ -14,6 +14,7 @@ import Hero from "./components/sections/Hero";
 import LandingIntro from "./components/sections/LandingIntro";
 import FuturoReveal from "./components/sections/Futuro_Reveal";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
+import RouteErrorBoundary from "./components/ui/RouteErrorBoundary";
 import Eventos from "./components/sections/eventos";
 import RequireAdmin from "./components/auth/RequireAdmin";
 import RequirePreviewAccess from "./components/auth/RequirePreviewAccess";
@@ -87,13 +88,25 @@ function AppChatbot() {
   return <ChatbotWidget />;
 }
 
+function RouteLoadingFallback() {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-[#080a09] px-6 text-[#f4f5f3]" role="status" aria-live="polite" aria-busy="true">
+      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-4 shadow-xl">
+        <span className="size-4 animate-spin rounded-full border-2 border-white/20 border-t-[#e9ae37]" aria-hidden="true" />
+        <p className="text-sm text-white/75">Preparando la pantalla…</p>
+      </div>
+    </main>
+  );
+}
+
 export default function App() {
   return (
     <ConfirmProvider>
       <BrowserRouter basename="/landingpage">
         <ScrollManager />
 
-        <Suspense fallback={<main className="min-h-dvh bg-dark-bg" aria-busy="true" />}>
+        <RouteErrorBoundary>
+        <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           {/* Landing principal */}
           <Route
@@ -150,7 +163,7 @@ export default function App() {
           <Route
             path="/aspirantes"
             element={
-              <Suspense fallback={<main className="min-h-dvh bg-dark-bg" aria-busy="true" />}>
+              <Suspense fallback={<RouteLoadingFallback />}>
                 <AspirantesPage />
               </Suspense>
             }
@@ -225,7 +238,7 @@ export default function App() {
           <Route
             path="/carreras/:careerId"
             element={
-              <Suspense fallback={<main className="min-h-dvh bg-dark-bg" aria-busy="true" />}>
+              <Suspense fallback={<RouteLoadingFallback />}>
                 <CareerDetail />
               </Suspense>
             }
@@ -234,6 +247,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
+        </RouteErrorBoundary>
 
         <AppFooter />
         <AppChatbot />

@@ -11,6 +11,7 @@ import { usePrimaryAdmin } from "../lib/usePrimaryAdmin";
 import { useAdminName } from "../lib/useAdminName";
 import DashboardSelect from "../components/dashboard/DashboardSelect";
 import { createManagedProject, deleteManagedProject, listManagedProjects, updateManagedProject, type ManagedProject, type ProjectPayload } from "../services/manageProjects";
+import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
 
 const projectCategories = ["TSU en Desarrollo de Software Multiplataforma", "TSU Redes y Ciberseguridad", "TSU Entornos Virtuales", "Ingeniería en TI e Innovación Digital"];
 
@@ -140,7 +141,7 @@ export default function Projects() {
       <button className="dashboard-sidebar-collapse" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={isSidebarCollapsed ? "Expandir barra lateral" : "Contraer barra lateral"}>{isSidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
       <div className="dashboard-brand"><span className="dashboard-brand__mark">UTT</span><span>Universidad Tecnológica<br />de Tlaxcala</span><button className="dashboard-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú"><X size={19} /></button></div>
       <nav className="dashboard-nav" aria-label="Navegación del panel"><Link to="/dashboard"><LayoutDashboard size={18} />Resumen</Link><Link to="/dashboard/eventos"><CalendarDays size={18} />Eventos</Link><Link className="is-active" to="/dashboard/proyectos"><FolderKanban size={18} />Proyectos <span>{isLoading ? "" : projects.length}</span></Link><Link to="/dashboard/padron"><Users size={18} />Padrón de Alumnos</Link>{isPrimaryAdmin === true && <Link to="/dashboard/administradores"><ShieldCheck size={18} />Administradores</Link>}<Link to="/dashboard/eventos?crear=1"><Plus size={18} />Crear evento</Link></nav>
-      <div className="dashboard-sidebar__bottom"><div className="dashboard-profile"><span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span><div><strong>{fullName ?? " "}</strong><small>Proyectos destacados</small></div></div><Link to="/" className="dashboard-signout"><LogOut size={17} />Salir al sitio</Link></div>
+      <div className="dashboard-sidebar__bottom"><AdminSidebarProfile subtitle="Proyectos destacados" /><Link to="/" className="dashboard-signout"><LogOut size={17} />Salir al sitio</Link></div>
     </aside>
 
     <section className="dashboard-content"><header className="dashboard-topbar"><button className="dashboard-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú"><Menu size={21} /></button><div className="dashboard-breadcrumb"><Link to="/dashboard">Panel</Link><span>/</span><strong>Proyectos</strong></div><div className="dashboard-topbar__actions"><AnimatedThemeToggler className="dashboard-theme-toggle" /><span className="dashboard-avatar dashboard-avatar--small" aria-label={fullName ? `Sesión de ${fullName}` : "Sesión administrativa"} title={fullName ?? undefined}>{fullName?.charAt(0) ?? " "}</span></div></header>

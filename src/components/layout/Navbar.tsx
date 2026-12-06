@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import "./Navbar.css";
-import logo from "../../assets/letrasDark.svg";
+import logo from "../../assets/tiid-symbol.png";
 
 const NAV_ITEMS = [
   { label: "¿Por qué TI?", href: "#por-que-ti" },
@@ -93,9 +93,9 @@ export default function Navbar() {
         aria-label="Ir al inicio"
       >
         <div className="tid-brand-wrapper">
-          <img src={logo} alt="UTT" className="tid-logo-img" />
+          <img src={logo} alt="Símbolo TIID" className="tid-logo-img" />
           <span className="tid-brand-divider" aria-hidden="true" />
-          <span className="tid-brand-text">TLAXCALA</span>
+          <span className="tid-brand-text">TIID</span>
         </div>
 
         {!isPreview && <span className="tid-nav-line" aria-hidden="true"><span className="tid-nav-line-fill" style={{ width: `${sectionProgress[0]}%` }} /></span>}

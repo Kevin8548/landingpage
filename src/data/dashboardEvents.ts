@@ -1,4 +1,4 @@
-export type EventStatus = "Publicado" | "Borrador";
+export type EventStatus = "Publicado" | "Borrador" | "Archivado" | "Oculto en landingpage";
 export type DashboardEvent = {
     id: string;
     title: string;
@@ -12,6 +12,8 @@ export type DashboardEvent = {
     registrationUrl?: string;
     type?: "academico" | "cultural" | "deportivo";
     status: EventStatus;
+    isArchived?: boolean;
+    showOnLandingpage?: boolean;
     accent: "amber" | "green" | "blue";
 };
 export const eventStorageKey = "utt-dashboard-events";

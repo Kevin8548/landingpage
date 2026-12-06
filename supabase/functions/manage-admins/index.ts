@@ -4,6 +4,15 @@ import { corsHeaders } from "../_shared/cors.ts";
 const response = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: corsHeaders });
 
+function validAdminRedirect(value: unknown, origin: string | null) {
+  if (typeof value !== "string" || !origin) return null;
+  try {
+    const target = new URL(value);
+    if (target.origin !== new URL(origin).origin || !target.pathname.endsWith("/acceso") || target.searchParams.get("tipo") !== "admin") return null;
+    return target.toString();
+  } catch { return null; }
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return response({ error: "Método no permitido." }, 405);
@@ -45,7 +54,38 @@ Deno.serve(async (request) => {
         .eq("role", "admin")
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return response({ accounts: accounts ?? [], primaryAdminId: primaryAdmin.id, currentAdminId: user.id });
+      const { data: authUsers, error: authUsersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (authUsersError) throw authUsersError;
+      const confirmedById = new Map((authUsers.users ?? []).map((authUser) => [authUser.id, Boolean(authUser.email_confirmed_at)]));
+      const accountsWithStatus = (accounts ?? []).map((account) => ({
+        ...account,
+        invitation_pending: confirmedById.has(account.id) && !confirmedById.get(account.id),
+      }));
+      return response({ accounts: accountsWithStatus, primaryAdminId: primaryAdmin.id, currentAdminId: user.id });
+    }
+
+    if (body?.action === "resend-invite") {
+      const id = String(body?.id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return response({ error: "Selecciona una cuenta administrativa válida." }, 400);
+      }
+      const redirectTo = validAdminRedirect(body?.redirectTo, request.headers.get("Origin"));
+      if (!redirectTo) return response({ error: "No se pudo preparar el enlace de invitación para este sitio." }, 400);
+      const { data: target, error: targetError } = await admin
+        .from("profiles").select("id,role,email,is_primary_admin,nombre,apellido_paterno,apellido_materno").eq("id", id).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || target.role !== "admin" || target.is_primary_admin) return response({ error: "La cuenta no admite una invitación pendiente." }, 404);
+      const { data: authTarget, error: authTargetError } = await admin.auth.admin.getUserById(id);
+      if (authTargetError) throw authTargetError;
+      if (!authTarget.user || authTarget.user.email_confirmed_at) return response({ error: "Esta cuenta ya activó su acceso. Puede recuperar la contraseña desde el inicio de sesión." }, 409);
+      const email = authTarget.user.email?.trim().toLowerCase();
+      if (!email || email !== target.email?.trim().toLowerCase()) return response({ error: "El correo de la cuenta no coincide con el padrón administrativo." }, 409);
+      const { error: resendError } = await admin.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo } });
+      if (resendError) {
+        console.error("No se pudo reenviar la invitación administrativa:", resendError);
+        return response({ error: "No se pudo reenviar el correo. Revisa la configuración de correo y vuelve a intentarlo." }, 502);
+      }
+      return response({ success: true, email });
     }
 
     if (body?.action === "update-self") {

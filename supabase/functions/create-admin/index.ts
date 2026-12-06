@@ -1,11 +1,15 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 
-const temporaryPassword = () => {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%";
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
-};
+function validAdminRedirect(value: unknown, origin: string | null) {
+  if (typeof value !== "string" || !origin) return null;
+  try {
+    const target = new URL(value);
+    const requestOrigin = new URL(origin);
+    if (target.origin !== requestOrigin.origin || !target.pathname.endsWith("/acceso") || target.searchParams.get("tipo") !== "admin") return null;
+    return target.toString();
+  } catch { return null; }
+}
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -36,11 +40,15 @@ Deno.serve(async (request) => {
     const nombre = String(body?.nombre ?? "").trim().replace(/\s+/g, " ");
     const apellidoPaterno = String(body?.apellido_paterno ?? "").trim().replace(/\s+/g, " ");
     const apellidoMaterno = String(body?.apellido_materno ?? "").trim().replace(/\s+/g, " ");
+    const redirectTo = validAdminRedirect(body?.redirectTo, request.headers.get("Origin"));
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ error: "Escribe un correo válido para la cuenta administrativa." }, { status: 400, headers: corsHeaders });
     if (!nombre || !apellidoPaterno || !apellidoMaterno || [nombre, apellidoPaterno, apellidoMaterno].some((part) => part.length > 100)) return Response.json({ error: "Escribe el nombre y los dos apellidos del administrador." }, { status: 400, headers: corsHeaders });
-    const password = temporaryPassword();
+    if (!redirectTo) return Response.json({ error: "No se pudo preparar el enlace de invitación para este sitio." }, { status: 400, headers: corsHeaders });
     const fullName = `${nombre} ${apellidoPaterno} ${apellidoMaterno}`;
-    const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { given_name: nombre, first_name: nombre, full_name: fullName, nombre, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno, must_change_password: true } });
+    const { data: created, error: createError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
+      data: { given_name: nombre, first_name: nombre, full_name: fullName, nombre, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno },
+    });
     if (createError || !created.user) {
       const detail = `${createError?.code ?? ""} ${createError?.message ?? ""}`;
       console.error("No se pudo crear la cuenta administrativa:", createError);
@@ -55,7 +63,7 @@ Deno.serve(async (request) => {
       console.error("No se pudo asignar rol administrativo:", profileError);
       return Response.json({ error: "No se pudieron guardar los datos de la cuenta administrativa." }, { status: 500, headers: corsHeaders });
     }
-    return Response.json({ email, nombre, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno, temporaryPassword: password }, { headers: corsHeaders });
+    return Response.json({ email, nombre, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno, invitationSent: true }, { headers: corsHeaders });
   } catch (error) {
     console.error("Error creando cuenta administrativa:", error);
     return Response.json({ error: "No se pudo completar el registro. Inténtalo de nuevo." }, { status: 500, headers: corsHeaders });

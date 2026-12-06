@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
-import { ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Eye, FolderKanban, ImagePlus, LayoutDashboard, LogOut, MapPin, Menu, Pencil, Plus, Search, ShieldCheck, Trash2, Upload, Users, X } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, FolderKanban, ImagePlus, LayoutDashboard, LogOut, MapPin, Menu, MoreHorizontal, Pencil, Plus, Search, ShieldCheck, Trash2, Upload, Users, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getEventDateParts, makeDateLabel, type DashboardEvent } from "../data/dashboardEvents";
 import { AnimatedThemeToggler } from "../components/ui/AnimatedThemeToggler";
@@ -11,7 +11,8 @@ import { useAdminName } from "../lib/useAdminName";
 import WorkshopManager from "../components/dashboard/WorkshopManager";
 import "../components/dashboard/Dashboard.css";
 import "../components/dashboard/DashboardOverrides.css";
-import { createManagedEvent, deleteManagedEvent, listManagedEvents, updateManagedEvent, type EventType, type ManagedEvent } from "../services/manageEvents";
+import { createManagedEvent, deleteManagedEvent, listManagedEvents, updateManagedEvent, updateManagedEventState, type EventType, type ManagedEvent } from "../services/manageEvents";
+import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
 
 function toDateValue(date: Date) {
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -45,8 +46,10 @@ function mapManagedEvent(event: ManagedEvent): DashboardEvent {
     audience: event.audiencia ?? "Comunidad UTT",
     registrationUrl: event.link_registro ?? undefined,
     type: event.tipo,
-    status: "Publicado",
+    status: event.is_archived === true ? "Archivado" : event.show_on_landingpage === false ? "Oculto en landingpage" : "Publicado",
     accent: event.tipo === "cultural" ? "amber" : event.tipo === "deportivo" ? "blue" : "green",
+    isArchived: event.is_archived === true,
+    showOnLandingpage: event.show_on_landingpage !== false,
   };
 }
 
@@ -145,6 +148,8 @@ export default function Events() {
   const { fullName } = useAdminName();
   const [events, setEvents] = useState<DashboardEvent[]>(() => eventsCache ?? []);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showArchivedEvents, setShowArchivedEvents] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<EventType | "todos">("todos");
   const [isLoadingEvents, setIsLoadingEvents] = useState(() => eventsCache === null);
   const [eventsLoadError, setEventsLoadError] = useState("");
   const [editingEvent, setEditingEvent] = useState<DashboardEvent | null>(null);
@@ -176,7 +181,18 @@ export default function Events() {
   }, []);
 
   const normalizedEventSearch = searchTerm.trim().toLocaleLowerCase("es-MX").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const filteredEvents = events.filter((event) => [event.title, event.description, event.location, event.audience, event.time, event.status, event.type]
+  const archivedEvents = events.filter((event) => event.status === "Archivado" || event.isArchived === true);
+  const activeEvents = events.filter((event) => event.status !== "Archivado" && event.isArchived !== true);
+  const activeEventCount = activeEvents.length;
+  const archivedEventCount = archivedEvents.length;
+  const currentEventSet = showArchivedEvents ? archivedEvents : activeEvents;
+  const categoryOptions: { value: EventType | "todos"; label: string }[] = [
+    { value: "todos", label: "Todos" },
+    { value: "academico", label: "Académicos" },
+    { value: "cultural", label: "Culturales" },
+    { value: "deportivo", label: "Deportivos" },
+  ];
+  const filteredEvents = currentEventSet.filter((event) => (selectedCategory === "todos" || event.type === selectedCategory) && [event.title, event.description, event.location, event.audience, event.time, event.status, event.type]
     .some((value) => (value ?? "").toLocaleLowerCase("es-MX").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(normalizedEventSearch)));
 
   // Starts an async request; visible state changes after the service responds.
@@ -312,6 +328,31 @@ export default function Events() {
     }
   };
 
+  const changeEventState = async (event: DashboardEvent, state: { is_archived?: boolean; show_on_landingpage?: boolean }) => {
+    try {
+      const updated = await updateManagedEventState(event.id, state);
+      const mapped = mapManagedEvent(updated);
+      setEvents((current) => {
+        const next = current.map((item) => item.id === mapped.id ? mapped : item);
+        eventsCache = next;
+        return next;
+      });
+      const confirmation = state.is_archived === true
+        ? { title: "Evento archivado", text: "El evento se quitó de la lista activa y de la landingpage." }
+        : state.is_archived === false
+          ? { title: "Evento desarchivado", text: "El evento volvió a la lista activa." }
+          : state.show_on_landingpage === false
+            ? { title: "Evento oculto en landingpage", text: "El evento permanece disponible en el dashboard de admins." }
+            : state.show_on_landingpage === true
+              ? { title: "Evento visible en landingpage", text: "El evento volvió a mostrarse al público." }
+              : { title: "Cambios guardados", text: "Se actualizó el estado del evento." };
+      void showDashboardAlert({ icon: "success", ...confirmation, showConfirmButton: false, timer: 1700 });
+    } catch (error) {
+      console.error("No se pudo actualizar el estado del evento:", error);
+      void showDashboardAlert({ icon: "error", title: "No se pudo actualizar el evento", text: error instanceof Error ? error.message : "Inténtalo de nuevo." });
+    }
+  };
+
   return <main className="dashboard-page">
     <aside className={`dashboard-sidebar ${isSidebarOpen ? "is-open" : ""} ${isSidebarCollapsed ? "is-collapsed" : ""}`}>
       <button className="dashboard-sidebar-collapse" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={isSidebarCollapsed ? "Expandir barra lateral" : "Contraer barra lateral"}>
@@ -319,7 +360,7 @@ export default function Events() {
       </button>
       <div className="dashboard-brand"><span className="dashboard-brand__mark">UTT</span><span>Universidad Tecnológica<br />de Tlaxcala</span><button className="dashboard-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú"><X size={19}/></button></div>
       <nav className="dashboard-nav" aria-label="Navegación del panel"><Link to="/dashboard"><LayoutDashboard size={18}/>Resumen</Link><Link className="is-active" to="/dashboard/eventos"><CalendarDays size={18}/>Eventos <span className={isLoadingEvents ? "dashboard-count-placeholder placeholder-glow" : ""}>{isLoadingEvents ? "" : events.length}</span></Link><Link to="/dashboard/proyectos"><FolderKanban size={18}/>Proyectos</Link><Link to="/dashboard/padron"><Users size={18}/>Padrón de Alumnos</Link>{isPrimaryAdmin === true && <Link to="/dashboard/administradores"><ShieldCheck size={18}/>Administradores</Link>}<button type="button" onClick={openCreator}><Plus size={18}/>Crear evento</button></nav>
-      <div className="dashboard-sidebar__bottom"><div className="dashboard-profile"><span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span><div><strong>{fullName ?? " "}</strong><small>Panel de eventos</small></div></div><Link to="/" className="dashboard-signout"><LogOut size={17}/>Salir al sitio</Link></div>
+      <div className="dashboard-sidebar__bottom"><AdminSidebarProfile subtitle="Panel de eventos" /><Link to="/" className="dashboard-signout"><LogOut size={17}/>Salir al sitio</Link></div>
     </aside>
 
     <section className="dashboard-content"><header className="dashboard-topbar">
@@ -328,8 +369,8 @@ export default function Events() {
       <div className="dashboard-topbar__actions"><AnimatedThemeToggler className="dashboard-theme-toggle" /><span className="dashboard-avatar dashboard-avatar--small" aria-label={fullName ? `Sesión de ${fullName}` : "Sesión administrativa"} title={fullName ?? undefined}>{fullName?.charAt(0) ?? " "}</span></div>
     </header>
       <div className="dashboard-body dashboard-body--events"><div className="dashboard-welcome"><div><p className="dashboard-eyebrow"><CalendarDays size={14}/> ADMINISTRACIÓN</p><h1>Tus eventos<span>.</span></h1><p>Crea los eventos.</p></div><button className="dashboard-primary-button" onClick={openCreator}><Plus size={18}/>Crear evento</button></div>
-        <section className="dashboard-events dashboard-events--standalone"><div className="dashboard-section-heading"><div><p>LISTADO DE EVENTOS</p><h2>{isLoadingEvents ? <span className="dashboard-heading-placeholder placeholder-glow" aria-label="Cargando eventos" /> : `${filteredEvents.length} ${filteredEvents.length === 1 ? "evento" : "eventos"}`}</h2></div><label className="dashboard-search"><Search size={17}/><input type="search" aria-label="Buscar eventos" placeholder="Buscar por nombre, lugar o público" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)}/></label></div>{eventsLoadError && <div className="dashboard-data-error" role="alert"><div><strong>No se pudo actualizar la lista de eventos</strong><p>{eventsLoadError}</p></div><button type="button" onClick={() => void fetchEvents()} disabled={isLoadingEvents}>{isLoadingEvents ? "Reintentando…" : "Reintentar"}</button></div>}<div className="dashboard-event-list" aria-busy={isLoadingEvents}>
-          {isLoadingEvents ? Array.from({ length: 4 }, (_, index) => <article className="dashboard-event-row dashboard-event-row--placeholder placeholder-glow" key={`event-placeholder-${index}`} aria-hidden="true"><div className="dashboard-event-row__stripe" /><div className="dashboard-event-row__date"><i /><small /></div><div className="dashboard-event-row__details"><i /><h3 /><p /></div><div className="dashboard-event-actions"><i /><i /><i /></div></article>) : filteredEvents.length === 0 ? <div className="dashboard-search-empty">{events.length === 0 ? "Aún no hay eventos registrados." : "No encontramos eventos con esa búsqueda."}</div> : filteredEvents.map((event, index) => { const date = getEventDateParts(event.date); const stripeColor = index % 2 === 0 ? "amber" : "green"; return <article className="dashboard-event-row" key={event.id}><div className={`dashboard-event-row__stripe dashboard-event-row__stripe--${stripeColor}`} /><div className="dashboard-event-row__date"><strong>{date.day}</strong><span>{date.month}</span></div><div className="dashboard-event-row__details"><span className={event.status === "Publicado" ? "dashboard-status" : "dashboard-status dashboard-status--draft"}><i />{event.status}</span><h3>{event.title}</h3><p>{event.location} · {event.time}</p></div><div className="dashboard-event-actions"><button onClick={() => setViewingEvent(event)}><Eye size={16} /><span>Ver</span></button><button onClick={() => openEditor(event)}><Pencil size={15} /><span>Editar</span></button><button onClick={() => setManagingWorkshops(event)}><CalendarDays size={15}/><span>Talleres</span></button><button className="is-danger" onClick={() => void deleteEvent(event)}><Trash2 size={15} /><span>Eliminar</span></button></div></article>; })}
+        <section className="dashboard-events dashboard-events--standalone"><div className="dashboard-section-heading"><div><p>LISTADO DE EVENTOS</p><h2>{isLoadingEvents ? <span className="dashboard-heading-placeholder placeholder-glow" aria-label="Cargando eventos" /> : `${filteredEvents.length} ${filteredEvents.length === 1 ? "evento" : "eventos"}`}</h2></div><div className="dashboard-events-toolbar"><div className="dashboard-event-filters" role="group" aria-label="Filtrar eventos"><button type="button" className={!showArchivedEvents ? "is-selected" : ""} aria-pressed={!showArchivedEvents} onClick={() => setShowArchivedEvents(false)}><span className="dashboard-event-filter-label">Activos</span><span className="dashboard-event-filter-count">{isLoadingEvents ? "…" : eventsLoadError && eventsCache === null ? "—" : activeEventCount}</span></button><button type="button" data-state="archived" className={showArchivedEvents ? "is-selected" : ""} aria-pressed={showArchivedEvents} onClick={() => setShowArchivedEvents(true)}><span className="dashboard-event-filter-label">Archivados</span><span className="dashboard-event-filter-count">{isLoadingEvents ? "…" : eventsLoadError && eventsCache === null ? "—" : archivedEventCount}</span></button></div><label className="dashboard-search"><Search size={17}/><input type="search" aria-label="Buscar eventos" placeholder="Buscar por nombre, lugar o público" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)}/></label></div></div><div className="dashboard-event-category-filters" role="group" aria-label="Filtrar por categoría"><span className="dashboard-event-category-filters__label">Filtrar por categoría</span>{categoryOptions.map((category) => { const count = category.value === "todos" ? currentEventSet.length : currentEventSet.filter((event) => event.type === category.value).length; return <button key={category.value} type="button" className={selectedCategory === category.value ? "is-selected" : ""} aria-pressed={selectedCategory === category.value} onClick={() => setSelectedCategory(category.value)}>{category.label}<span>{isLoadingEvents ? "…" : eventsLoadError && eventsCache === null ? "—" : count}</span></button>; })}</div>{eventsLoadError && <div className="dashboard-data-error" role="alert"><div><strong>No se pudo actualizar la lista de eventos</strong><p>{eventsLoadError}</p></div><button type="button" onClick={() => void fetchEvents()} disabled={isLoadingEvents}>{isLoadingEvents ? "Reintentando…" : "Reintentar"}</button></div>}<div className="dashboard-event-list" aria-busy={isLoadingEvents}>
+          {isLoadingEvents ? Array.from({ length: 4 }, (_, index) => <article className="dashboard-event-row dashboard-event-row--placeholder placeholder-glow" key={`event-placeholder-${index}`} aria-hidden="true"><div className="dashboard-event-row__stripe" /><div className="dashboard-event-row__date"><i /><small /></div><div className="dashboard-event-row__details"><i /><h3 /><p /></div><div className="dashboard-event-actions"><i /><i /><i /></div></article>) : filteredEvents.length === 0 ? <div className="dashboard-search-empty">{events.length === 0 ? "Aún no hay eventos registrados." : showArchivedEvents && archivedEventCount === 0 ? "Aún no hay eventos archivados." : "No encontramos eventos con esa búsqueda."}</div> : filteredEvents.map((event, index) => { const date = getEventDateParts(event.date); const stripeColor = index % 2 === 0 ? "amber" : "green"; return <article className={`dashboard-event-row ${event.isArchived ? "is-archived" : ""}`} key={event.id}><div className={`dashboard-event-row__stripe dashboard-event-row__stripe--${stripeColor}`} /><div className="dashboard-event-row__date"><strong>{date.day}</strong><span>{date.month}</span></div><div className="dashboard-event-row__details"><span className={event.status === "Publicado" ? "dashboard-status" : "dashboard-status dashboard-status--draft"}><i />{event.status}</span><h3>{event.title}</h3><p>{event.location} · {event.time}</p></div><div className="dashboard-event-actions"><button type="button" onClick={() => setViewingEvent(event)}><Eye size={16} /><span>Ver</span></button><button type="button" onClick={() => openEditor(event)}><Pencil size={15} /><span>Editar</span></button><button type="button" onClick={() => setManagingWorkshops(event)}><CalendarDays size={15}/><span>Talleres</span></button><details className="dashboard-event-more"><summary aria-label={`Más acciones para ${event.title}`} title="Más acciones"><MoreHorizontal size={17}/><span>Más</span></summary><div className="dashboard-event-more__menu"><button type="button" onClick={() => { void changeEventState(event, { show_on_landingpage: event.showOnLandingpage === false }); }}><><EyeOff size={15}/>{event.showOnLandingpage === false ? "Mostrar en landingpage" : "Ocultar de landingpage"}</></button><button type="button" onClick={() => { void changeEventState(event, { is_archived: !event.isArchived }); }}><Archive size={15}/>{event.isArchived ? "Desarchivar evento" : "Archivar evento"}</button><span className="dashboard-event-more__divider"/><button type="button" className="is-danger" onClick={() => { void deleteEvent(event); }}><Trash2 size={15}/>Eliminar evento</button></div></details></div></article>; })}
         </div></section>
       </div></section>
     {isFormOpen && (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
   FiClock,
@@ -1054,7 +1054,8 @@ export default function EventosAdmin({ allowEditing = true }: { allowEditing?: b
                   </div>
                 ) : (
                   groups.map((group) => (
-                    <section
+                    <motion.section
+                      layout="position"
                       key={group.key}
                       id={`mes-${group.key}`}
                       ref={getSectionRef(group.key)}
@@ -1077,28 +1078,31 @@ export default function EventosAdmin({ allowEditing = true }: { allowEditing?: b
                       </div>
 
                       <motion.div
+                        layout
                         variants={sectionVariants}
                         initial={reduceMotion || editMode ? false : "hidden"}
                         animate="show"
                         className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
                       >
-                        {group.events.map((e) => (
-                          <motion.div key={e.id} variants={cardVariants}>
-                            <EventCard
-                              event={e}
-                              editMode={editMode}
-                              onUpdateField={handleUpdateField}
-                              onConfirmDate={handleConfirmDate}
-                              onUpdateCategory={handleCategoryChange}
-                              onImageUpload={handleImageUpload}
-                              onImageRemove={handleImageRemove}
-                              onDelete={handleDeleteEvent}
-                              highlighted={e.id === highlightedId}
-                            />
-                          </motion.div>
-                        ))}
+                        <AnimatePresence initial={false}>
+                          {group.events.map((e) => (
+                            <motion.div key={e.id} layout="position" variants={cardVariants} exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }}>
+                              <EventCard
+                                event={e}
+                                editMode={editMode}
+                                onUpdateField={handleUpdateField}
+                                onConfirmDate={handleConfirmDate}
+                                onUpdateCategory={handleCategoryChange}
+                                onImageUpload={handleImageUpload}
+                                onImageRemove={handleImageRemove}
+                                onDelete={handleDeleteEvent}
+                                highlighted={e.id === highlightedId}
+                              />
+                            </motion.div>
+                          ))}
+                        </AnimatePresence>
                       </motion.div>
-                    </section>
+                    </motion.section>
                   ))
                 )}
               </div>

@@ -1,8 +1,6 @@
 import { CAREERS_INFO } from "../components/chatbot/chatbotData";
 import type { EventItem } from "../data/eventos";
-
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+import { supabase } from "../lib/supabase";
 
 export interface ChatHistoryItem {
   role: "user" | "assistant";
@@ -24,7 +22,7 @@ function buildSystemPrompt(eventsList: EventItem[]): string {
     .join("\n");
 
   return `
-Eres el Asistente Virtual Inteligente oficial de la Universidad Tecnológica (UTT).
+Eres el Asistente Virtual Inteligente oficial de la Universidad Tecnológica de Tlaxcala (UTT).
 Tu objetivo es resolver dudas de aspirantes y estudiantes sobre carreras, eventos y vida universitaria de forma amable, clara y concisa.
 
 INFORMACIÓN INSTITUCIONAL VERÍDICA:
@@ -44,100 +42,11 @@ REGLAS:
 3. Usa formato Markdown con negritas (**ejemplo**) para resaltar conceptos clave.
 4. ESTRICTAMENTE PROHIBIDO EL USO DE EMOJIS: Mantén una redacción seria y académica en todo momento.
 5. NO USES TABLAS (|---|): Organiza la información con viñetas formales (•) o guiones (-).
-6. Si preguntan algo ajeno a la universidad o carreras, responda cortésmente que su función es orientar sobre la oferta educativa de la UTT.
+6. Si preguntan algo ajeno a la universidad o carreras, responde cortésmente que su función es orientar sobre la oferta educativa de la UTT.
 `.trim();
 }
 
-// 2. Consulta a Groq (Motor Primario)
-async function callGroq(
-  userPrompt: string,
-  systemPrompt: string,
-  history: ChatHistoryItem[]
-): Promise<string> {
-  const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-  if (!apiKey) throw new Error("Falta VITE_GROQ_API_KEY");
-
-  // Ahorro de tokens: Solo los últimos 3 mensajes
-  const recentHistory = history.slice(-3);
-
-  const response = await fetch(GROQ_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "openai/gpt-oss-20b",
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...recentHistory,
-        { role: "user", content: userPrompt },
-      ],
-      temperature: 0.5,
-      max_tokens: 350,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorJson = await response.json().catch(() => null);
-    const err = new Error(errorJson?.error?.message || `HTTP ${response.status}`);
-    // Guardamos el status para saber si fue error 429 de Rate Limit
-    Object.assign(err, { status: response.status });
-    throw err;
-  }
-
-  const data = await response.json();
-  return data.choices[0]?.message?.content || "No pude generar una respuesta.";
-}
-
-// 3. Consulta a Google Gemini (Motor de Respaldo por si Groq llega a 8K)
-async function callGemini(
-  userPrompt: string,
-  systemPrompt: string,
-  history: ChatHistoryItem[]
-): Promise<string> {
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-  if (!apiKey) throw new Error("Falta VITE_GEMINI_API_KEY");
-
-  const recentHistory = history.slice(-3);
-
-  // Mapeamos el historial al formato que entiende Gemini (user / model)
-  const contents = [
-    ...recentHistory.map((h) => ({
-      role: h.role === "assistant" ? "model" : "user",
-      parts: [{ text: h.content }],
-    })),
-    {
-      role: "user",
-      parts: [{ text: userPrompt }],
-    },
-  ];
-
-  const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: {
-        parts: [{ text: systemPrompt }],
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.5,
-        maxOutputTokens: 350,
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const errorJson = await response.json().catch(() => null);
-    throw new Error(errorJson?.error?.message || `Gemini HTTP ${response.status}`);
-  }
-
-  const data = await response.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || "No pude generar una respuesta con Gemini.";
-}
-
-// 4. Orquestador Inteligente con Fallback Automático
+// 2. Consulta segura a través de la Edge Function "chat-ai" en Supabase
 export async function askSmartAI(
   userPrompt: string,
   eventsList: EventItem[],
@@ -146,23 +55,21 @@ export async function askSmartAI(
   const systemPrompt = buildSystemPrompt(eventsList);
 
   try {
-    // Intentar con Groq primero (super veloz)
-    return await callGroq(userPrompt, systemPrompt, history);
-  } catch (groqError: unknown) {
-    const message = groqError instanceof Error ? groqError.message : "Error desconocido";
-    const status = groqError && typeof groqError === "object" && "status" in groqError ? groqError.status : undefined;
-    console.warn("Groq no pudo responder:", message);
+    const { data, error } = await supabase.functions.invoke("chat-ai", {
+      body: {
+        userPrompt,
+        systemPrompt,
+        history: history.slice(-3),
+      },
+    });
 
-    // Si fue por límite de tokens (HTTP 429) o cualquier caída de Groq:
-    if (status === 429 || import.meta.env.VITE_GEMINI_API_KEY) {
-      console.log("Activando respaldo con Google Gemini (250k tokens)...");
-      try {
-        return await callGemini(userPrompt, systemPrompt, history);
-      } catch (geminiError: unknown) {
-        console.error("Gemini también falló:", geminiError instanceof Error ? geminiError.message : "Error desconocido");
-      }
+    if (error || !data?.reply) {
+      throw new Error(data?.error || error?.message || "Sin respuesta del servidor.");
     }
 
+    return String(data.reply);
+  } catch (err) {
+    console.error("Error al consultar chat-ai:", err);
     return "Tuve un pequeño inconveniente consultando los servidores inteligentes. Por favor intenta de nuevo en unos momentos o consulta nuestras secciones directas :).";
   }
 }

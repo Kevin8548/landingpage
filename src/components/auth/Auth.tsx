@@ -4,11 +4,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole, UserRound } from "lucide-react";
 import { setAdminAuthenticated, setAdminFullName, setAdminPrimaryStatus } from "../../lib/adminAuth";
 import { userFacingError } from "../../lib/userFacingErrors";
-import { studentSupabase, supabase } from "../../lib/supabase";
+import { clearAdminInviteFlow, clearAdminRecoveryFlow, hasAdminInviteFlow, hasAdminRecoveryFlow, studentSupabase, supabase } from "../../lib/supabase";
 import "./Auth.css";
 
 type Audience = "student" | "admin";
-type Mode = "login" | "activate" | "change-password";
+type Mode = "login" | "activate" | "change-password" | "recover" | "reset-password";
 
 async function functionErrorMessage(error: { message?: string; context?: unknown }, fallback: string) {
   if (error.context instanceof Response) {
@@ -20,6 +20,15 @@ async function functionErrorMessage(error: { message?: string; context?: unknown
   const contextMessage = error.context instanceof Error ? error.context.message : "";
   const detail = `${error.message ?? ""} ${contextMessage}`;
   return userFacingError(detail, fallback);
+}
+
+function passwordUpdateErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && /^(?:combina|la nueva contraseña|las contraseñas)/i.test(error.message)) return error.message;
+  const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "";
+  if (code === "weak_password") return "Supabase rechazó esa contraseña porque es demasiado común o débil. Usa al menos 12 caracteres con mayúsculas, minúsculas, números y un símbolo.";
+  if (code === "same_password") return "La contraseña nueva debe ser diferente de la anterior.";
+  if (code === "reauthentication_needed") return "El enlace de recuperación ya venció. Solicita uno nuevo e inténtalo otra vez.";
+  return userFacingError(error, fallback);
 }
 
 const authDateFromValue = (value: string) => value ? new Date(`${value}T12:00:00`) : new Date();
@@ -85,11 +94,20 @@ export default function Auth() {
   const navigate = useNavigate();
   const params = new URLSearchParams(location.search);
   const initialAudience = params.get("tipo");
-  const [audience, setAudience] = useState<Audience | null>(initialAudience === "alumno" ? "student" : initialAudience === "admin" ? "admin" : null);
-  const [mode, setMode] = useState<Mode>(params.get("activar") === "1" ? "activate" : "login");
+  const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const isAdminInvite = hashParams.get("type") === "invite" || params.get("type") === "invite" || (initialAudience === "admin" && hashParams.get("type") === "signup") || params.get("flujo") === "invitacion" || hasAdminInviteFlow();
+  // Supabase can return recovery links as implicit hash tokens or as a PKCE
+  // query code. Recognize both before initializing the login screen.
+  const isRecoveryRedirect = hashParams.get("type") === "recovery"
+    || params.get("type") === "recovery"
+    || (initialAudience === "admin" && params.has("code"))
+    || hasAdminRecoveryFlow();
+  const [audience, setAudience] = useState<Audience | null>(initialAudience === "alumno" ? "student" : initialAudience === "admin" || isRecoveryRedirect ? "admin" : null);
+  const [mode, setMode] = useState<Mode>(isRecoveryRedirect || isAdminInvite ? "reset-password" : params.get("activar") === "1" ? "activate" : params.get("cambiar") === "1" ? "change-password" : "login");
   const [matricula, setMatricula] = useState("");
   const [folio, setFolio] = useState("");
   const [email, setEmail] = useState("");
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [fechaNacimiento, setFechaNacimiento] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -98,16 +116,91 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setAudience("admin");
+        setMode("reset-password");
+        setMessage(null);
+      }
+    });
+    // Recovery links are detected synchronously before this screen mounts,
+    // because Supabase may consume the URL fragment while initializing.
+    return () => subscription.unsubscribe();
+  }, []);
+
   const chooseAudience = (next: Audience) => { setAudience(next); setMode("login"); setMatricula(""); setFolio(""); setEmail(""); setPassword(""); setConfirmPassword(""); setMessage(null); };
   const returnTo = (() => { const next = params.get("returnTo"); return next?.startsWith("/") && !next.startsWith("//") ? next : "/"; })();
+
+  const requestAdminRecovery = async () => {
+    setMessage(null);
+    const input = emailInputRef.current;
+    if (!email.trim() || (input && !input.checkValidity())) {
+      setMode("recover");
+      setMessage(email.trim() ? "Escribe un correo electrónico válido." : "Escribe el correo de tu cuenta administrativa para enviarte el enlace.");
+      requestAnimationFrame(() => input?.focus());
+      return;
+    }
+    setMode("recover");
+    setLoading(true);
+    try {
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}acceso?tipo=admin`;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+      if (error) throw error;
+      setMessage("Hemos enviado un enlace a tu correo para la recuperación de tu contraseña.");
+    } catch (error) {
+      setMessage(await functionErrorMessage(error as { message?: string; context?: unknown }, "No se pudo enviar el enlace. Revisa el correo e inténtalo de nuevo."));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setMessage(null); setLoading(true);
     const cleanMatricula = matricula.trim().toUpperCase();
     const cleanFolio = folio.replace(/\s+/g, "").trim().toUpperCase();
     try {
+      if (audience === "admin" && mode === "recover") {
+        const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}acceso?tipo=admin`;
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+        if (error) throw error;
+        setMessage("Hemos enviado un enlace a tu correo para la recuperación de tu contraseña.");
+        return;
+      }
+      if (audience === "admin" && mode === "reset-password") {
+        if (password.length < 12) throw new Error("La nueva contraseña debe tener al menos 12 caracteres.");
+        if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) throw new Error("Combina mayúsculas, minúsculas, números y un símbolo en tu contraseña.");
+        if (password !== confirmPassword) throw new Error("Las contraseñas no coinciden.");
+        const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
+        if (error) throw error;
+        clearAdminRecoveryFlow();
+        clearAdminInviteFlow();
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) throw userError ?? new Error("No se pudo verificar la cuenta.");
+        const { data: profile, error: profileError } = await supabase.from("profiles").select("role,nombre,apellido_paterno,apellido_materno,is_primary_admin").eq("id", user.id).maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+          await supabase.auth.signOut();
+          throw new Error("Esta cuenta no tiene acceso administrativo. Solicita el alta al responsable de la plataforma.");
+        }
+        const metadata = user.user_metadata ?? {};
+        setAdminFullName([profile.nombre, profile.apellido_paterno, profile.apellido_materno].filter(Boolean).join(" ") || metadata.full_name || metadata.name || metadata.given_name || metadata.first_name);
+        setAdminPrimaryStatus(profile.is_primary_admin === true);
+        setAdminAuthenticated(true);
+        navigate("/dashboard", { replace: true });
+        return;
+      }
+      if (audience === "student" && mode === "change-password") {
+        if (password.length < 12) throw new Error("La nueva contraseña debe tener al menos 12 caracteres.");
+        if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) throw new Error("Combina mayúsculas, minúsculas, números y un símbolo en tu contraseña.");
+        if (password !== confirmPassword) throw new Error("Las contraseñas no coinciden.");
+        const { error } = await studentSupabase.auth.updateUser({ password, data: { must_change_password: false } });
+        if (error) throw error;
+        navigate(returnTo === "/" ? "/alumno/actividades" : returnTo, { replace: true });
+        return;
+      }
       if (audience === "admin" && mode === "change-password") {
         if (password.length < 12) throw new Error("La nueva contraseña debe tener al menos 12 caracteres.");
+        if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) throw new Error("Combina mayúsculas, minúsculas, números y un símbolo en tu contraseña.");
         if (password !== confirmPassword) throw new Error("Las contraseñas no coinciden.");
         const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
         if (error) throw error;
@@ -133,6 +226,11 @@ export default function Auth() {
         if (!data?.session) throw new Error("No se recibió una sesión después de validar tu cuenta. Intenta iniciar sesión con tu matrícula y contraseña.");
         const { error: sessionError } = await studentSupabase.auth.setSession(data.session);
         if (sessionError) throw sessionError;
+        if (data.session.user?.user_metadata?.must_change_password === true) {
+          setPassword(""); setConfirmPassword(""); setMode("change-password");
+          setMessage("Tu admin restableció el acceso. Crea una contraseña nueva para continuar.");
+          return;
+        }
         navigate(returnTo === "/" ? "/alumno/actividades" : returnTo, { replace: true });
         return;
       }
@@ -180,7 +278,7 @@ export default function Auth() {
       if (audience === "student" && /invalid login credentials|invalid_credentials|invalid password/i.test(String(detail))) {
         setMessage("Matrícula o contraseña incorrectas.");
       } else {
-        setMessage(userFacingError(detail, audience === "student"
+        setMessage(passwordUpdateErrorMessage(error, audience === "student"
           ? "No se pudo completar el acceso. Revisa tus datos e inténtalo de nuevo."
           : "No se pudo completar el acceso administrativo. Revisa tus datos e inténtalo de nuevo."));
       }
@@ -188,7 +286,10 @@ export default function Auth() {
   };
 
   const isActivation = audience === "student" && mode === "activate";
-  const isPasswordChange = audience === "admin" && mode === "change-password";
+  const isRecoveryRequest = audience === "admin" && mode === "recover";
+  const isPasswordChange = audience === "admin" && (mode === "change-password" || mode === "reset-password");
+  const isStudentPasswordChange = audience === "student" && mode === "change-password";
+  const isSettingNewPassword = isPasswordChange || isStudentPasswordChange;
   return <main className="auth-page">
     <div className="auth-orb auth-orb--one" /><div className="auth-orb auth-orb--two" />
     <section className="auth-card">
@@ -202,17 +303,17 @@ export default function Auth() {
           </div>
         </> : <>
           <button type="button" className="auth-change-role" onClick={() => { setAudience(null); setMessage(null); }}><ArrowLeft size={15}/> Cambiar tipo de acceso</button>
-          <div className="auth-form-heading"><span className="auth-form-heading__eyebrow">{isActivation ? "VALIDA TU CUENTA UTT" : isPasswordChange ? "PRIMER ACCESO ADMINISTRATIVO" : audience === "student" ? "ACCESO DE ALUMNOS" : "ACCESO ADMINISTRATIVO"}</span><h2>{isActivation ? "Valida tu cuenta" : isPasswordChange ? "Cambia tu contraseña" : audience === "student" ? "Hola, alumno" : "Bienvenido"}</h2><p>{isActivation ? "Confirma los datos del padrón y crea tu contraseña." : isPasswordChange ? "La contraseña temporal solo sirve para este primer ingreso." : audience === "student" ? "Ingresa con tu matrícula y contraseña." : "Ingresa con el correo de tu cuenta autorizada."}</p></div>
+          <div className="auth-form-heading"><span className="auth-form-heading__eyebrow">{isActivation ? "VALIDA TU CUENTA UTT" : isAdminInvite ? "INVITACIÓN ADMINISTRATIVA" : isRecoveryRequest || mode === "reset-password" ? audience === "student" ? "RECUPERACIÓN DE CUENTA" : "RECUPERACIÓN ADMINISTRATIVA" : isSettingNewPassword ? audience === "student" ? "ACTUALIZA TU ACCESO" : "PRIMER ACCESO ADMINISTRATIVO" : audience === "student" ? "ACCESO DE ALUMNOS" : "ACCESO ADMINISTRATIVO"}</span><h2>{isActivation ? "Valida tu cuenta" : isRecoveryRequest ? "Recupera tu acceso" : isSettingNewPassword ? isAdminInvite ? "Crea tu contraseña" : "Cambia tu contraseña" : audience === "student" ? "Hola, alumno" : "Bienvenido"}</h2><p>{isActivation ? "Confirma los datos del padrón y crea tu contraseña." : isRecoveryRequest ? "Te enviaremos un enlace al correo de tu cuenta administrativa." : isAdminInvite ? "Define una contraseña para activar tu acceso al panel administrativo." : mode === "reset-password" ? "Crea una contraseña nueva para volver a entrar al panel." : isStudentPasswordChange ? "Tu admin generó una contraseña temporal. Elige una nueva para continuar." : isPasswordChange ? "La contraseña temporal solo sirve para este primer ingreso." : audience === "student" ? "Ingresa con tu matrícula y contraseña." : "Ingresa con el correo de tu cuenta autorizada."}</p></div>
           <form className="auth-form" onSubmit={handleSubmit} autoComplete="off">
-            {!isPasswordChange && (audience === "student" ? <label className="auth-field auth-field--full"><span>Matrícula</span><div className="auth-input-icon"><UserRound size={18}/><input className="auth-matricula-input" value={matricula} onChange={(e) => setMatricula(e.target.value.toUpperCase())} placeholder="Escribe tu matrícula" autoComplete="off" autoCapitalize="characters" spellCheck={false} required/></div></label> : <label className="auth-field auth-field--full"><span>Correo electrónico</span><div className="auth-input-icon"><GraduationCap size={18}/><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="correo@institución.edu.mx" autoComplete="username" required/></div></label>)}
+            {!isSettingNewPassword && (audience === "student" ? <label className="auth-field auth-field--full"><span>Matrícula</span><div className="auth-input-icon"><UserRound size={18}/><input className="auth-matricula-input" value={matricula} onChange={(e) => setMatricula(e.target.value.toUpperCase())} placeholder="Escribe tu matrícula" autoComplete="off" autoCapitalize="characters" spellCheck={false} required/></div></label> : <label className="auth-field auth-field--full"><span>Correo electrónico</span><div className="auth-input-icon"><GraduationCap size={18}/><input ref={emailInputRef} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="correo@institución.edu.mx" autoComplete="username" required/></div></label>)}
             {isActivation && <label className="auth-field auth-field--full"><span>Folio</span><input className="auth-activation-folio" value={folio} onChange={(e) => setFolio(e.target.value.replace(/\s+/g, "").toUpperCase())} placeholder="Ingresa tu folio" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={64} required/><small className="auth-help">Usa el folio que te entregó tu tutor.</small></label>}
             {isActivation && <label className="auth-field auth-field--full"><span>Fecha de nacimiento</span><ActivationBirthDatePicker value={fechaNacimiento} onChange={setFechaNacimiento}/><small className="auth-help">Debe coincidir con la fecha que registró tu tutor en el padrón.</small></label>}
-            <label className="auth-field auth-field--full"><span>{isPasswordChange ? "Nueva contraseña" : "Contraseña"}</span><div className="auth-input-icon"><LockKeyhole size={17}/><input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isActivation ? "Crea una contraseña segura" : isPasswordChange ? "Al menos 12 caracteres" : "Escribe tu contraseña"} autoComplete={isActivation || isPasswordChange || audience === "student" ? "new-password" : "current-password"} minLength={isActivation ? 8 : isPasswordChange ? 12 : undefined} required/><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>
-            {(isActivation || isPasswordChange) && <label className="auth-field auth-field--full"><span>Confirma la contraseña</span><div className="auth-input-icon"><LockKeyhole size={17}/><input type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirma tu contraseña" autoComplete="new-password" minLength={isPasswordChange ? 12 : 8} required/><button type="button" className="auth-password-toggle" aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"} title={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword((visible) => !visible)}>{showConfirmPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
+            {!isRecoveryRequest && <label className="auth-field auth-field--full"><span>{isSettingNewPassword ? "Nueva contraseña" : "Contraseña"}</span><div className="auth-input-icon"><LockKeyhole size={17}/><input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isActivation ? "Crea una contraseña segura" : isSettingNewPassword ? "Al menos 12 caracteres" : "Escribe tu contraseña"} autoComplete={isActivation || isSettingNewPassword || audience === "student" ? "new-password" : "current-password"} minLength={isActivation ? 8 : isSettingNewPassword ? 12 : undefined} required/><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div>{isSettingNewPassword && <small className="auth-help">Usa al menos 12 caracteres: mayúsculas, minúsculas, números y un símbolo. Evita secuencias como 12345.</small>}</label>}
+            {(isActivation || isSettingNewPassword) && <label className="auth-field auth-field--full"><span>Confirma la contraseña</span><div className="auth-input-icon"><LockKeyhole size={17}/><input type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirma tu contraseña" autoComplete="new-password" minLength={isSettingNewPassword ? 12 : 8} required/><button type="button" className="auth-password-toggle" aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"} title={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword((visible) => !visible)}>{showConfirmPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
             {message && <p className="auth-message" role="alert">{message}</p>}
-            <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Procesando…" : isActivation ? "Validar cuenta" : isPasswordChange ? "Guardar nueva contraseña" : "Iniciar sesión"}<span/></button>
+            <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Enviando…" : isActivation ? "Validar cuenta" : isRecoveryRequest ? "Reenviar enlace" : isSettingNewPassword ? "Guardar nueva contraseña" : "Iniciar sesión"}<span/></button>
           </form>
-          {audience === "student" ? <p className="auth-toggle-text">{isActivation ? "¿Ya validaste tu cuenta?" : "¿Es tu primer acceso?"}<button type="button" onClick={() => { setMode(isActivation ? "login" : "activate"); setMessage(null); }}>{isActivation ? "Inicia sesión" : "Validar cuenta"}</button></p> : isPasswordChange ? <p className="auth-admin-note auth-admin-note--form">Después del cambio llegarás al panel administrativo.</p> : <p className="auth-admin-note auth-admin-note--form">¿Necesitas acceso? Solicítalo al responsable de la plataforma. No compartas tu contraseña.</p>}
+          {audience === "student" ? isStudentPasswordChange ? <p className="auth-admin-note auth-admin-note--form">Después de guardar la nueva contraseña, podrás entrar a tus actividades con ella en la PWA y en la app móvil.</p> : <p className="auth-toggle-text">{isActivation ? "¿Ya validaste tu cuenta?" : "¿Es tu primer acceso?"}<button type="button" onClick={() => { setMode(isActivation ? "login" : "activate"); setMessage(null); }}>{isActivation ? "Inicia sesión" : "Validar cuenta"}</button></p> : isPasswordChange ? <p className="auth-admin-note auth-admin-note--form">Después del cambio llegarás al panel administrativo.</p> : isRecoveryRequest ? <p className="auth-toggle-text"><button type="button" onClick={() => { setMode("login"); setMessage(null); }}>Volver al inicio de sesión</button></p> : <><p className="auth-toggle-text"><button type="button" disabled={loading} onClick={requestAdminRecovery}>{loading ? "Enviando enlace…" : "¿Olvidaste tu contraseña?"}</button></p><p className="auth-admin-note auth-admin-note--form">¿Necesitas acceso? Solicítalo al responsable de la plataforma. No compartas tu contraseña.</p></>}
         </>}
       </section>
     </section>

@@ -11,8 +11,8 @@
   /* Marca + los cuatro enlaces; antes había una sexta columna vacía. */
   grid-template-columns: 1.7fr repeat(4, minmax(0, 1fr));
   gap: 6px;
-  width: 100dvw;
-  max-width: 100dvw;
+  width: 100%;
+  max-width: 100%;
   margin: 0;
   min-height: 66px;
   padding: 8px 15px 0;
@@ -175,6 +175,7 @@
 
   .tid-brand-wrapper {
     padding: 0;
+    transform: none;
   }
 
   .tid-nav-brand .tid-nav-line {
@@ -287,13 +288,17 @@
   align-items: center;
   gap: 12px; 
   padding: 0 18px;
+  transform: translateY(-8px);
 }
 
 /* Tamaño controlado del logo */
 .tid-logo-img {
-  height: 28px; 
-  width: auto;
+  width: 40px;
+  height: 40px;
   display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border-radius: 7px;
 }
 
 /* Barra separadora vertical */
@@ -305,13 +310,14 @@
   border-radius: 1px;
 }
 
-/* Tipografía de TLAXCALA */
+/* Nombre institucional junto al símbolo */
 .tid-brand-text {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: 0.15em; 
-  text-transform: uppercase;
+  letter-spacing: 0.34em;
   line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* En tablet vertical el menú completo ya no tiene espacio real para los
@@ -337,6 +343,7 @@
 
   .tid-brand-wrapper {
     padding: 0;
+    transform: none;
   }
 
   .tid-nav-brand .tid-nav-line,

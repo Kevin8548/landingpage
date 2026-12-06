@@ -14,6 +14,7 @@ import StudyPlanSection from "../components/sections/detailCareer/StudyPlanSecti
 import ProfileAndFieldSection from "../components/sections/detailCareer/ProfileAndFieldSection";
 import StudentLifeSection from "../components/sections/detailCareer/StudentLifeSection";
 import FinalCTA from "../components/sections/detailCareer/FinalCTA";
+import ProfessorsSection from "../components/sections/detailCareer/ProfessorsSection";
 
 type FullCareer = Career &
   Omit<CareerDetailData, "imageBack" | "imageFront">;
@@ -141,6 +142,7 @@ export default function CareerDetail() {
 
       <section id="detalle-vida">
         <StudentLifeSection images={career.studentLife} />
+        <ProfessorsSection careerSlug={career.slug} careerTitle={career.title} />
         <FinalCTA />
       </section>
     </>

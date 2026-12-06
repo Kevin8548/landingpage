@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { 
   ChevronLeft, ChevronRight, ChevronDown, LayoutDashboard, CalendarDays, FolderKanban, ShieldCheck, Users,
-  LogOut, Menu, X, Upload, FileText, Plus, Pencil, Trash2, Search, Download, Check
+  LogOut, Menu, X, Upload, FileText, Plus, Pencil, Trash2, Search, Download, Check, KeyRound, Copy
 } from "lucide-react";
 import { AnimatedThemeToggler } from "../components/ui/AnimatedThemeToggler";
 import { supabase } from "../lib/supabase";
@@ -15,6 +15,8 @@ import "../components/dashboard/DashboardOverrides.css";
 import { showDashboardAlert } from "../lib/dashboardAlerts";
 import { userFacingError } from "../lib/userFacingErrors";
 import DashboardSelect from "../components/dashboard/DashboardSelect";
+import { resetStudentPassword } from "../services/studentAccounts";
+import AdminSidebarProfile from "../components/dashboard/AdminSidebarProfile";
 
 type Alumno = {
   id?: string;
@@ -26,6 +28,7 @@ type Alumno = {
   grado: string;
   grupo: string;
   fecha_nacimiento: string;
+  ciclo?: number;
   folio?: string | null;
   folio_usado?: boolean;
   registrado?: boolean;
@@ -86,7 +89,7 @@ function normalizeCsvDate(value: string) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function parseStudentCsv(text: string): Alumno[] {
+function parseStudentCsv(text: string, ciclo: number): Alumno[] {
   const firstLine = text.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
   let quoted = false;
   const counts = { ",": 0, ";": 0, "\t": 0 };
@@ -148,7 +151,7 @@ function parseStudentCsv(text: string): Alumno[] {
     seenMatriculas.add(matricula);
     if (folio && seenFolios.has(folio)) duplicateFolios.add(folio);
     if (folio) seenFolios.add(folio);
-    students.push({ matricula, nombre, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno, carrera, grado, grupo, fecha_nacimiento: fechaNacimiento, ...(folio ? { folio } : {}) });
+    students.push({ matricula, nombre, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno, carrera, grado, grupo, fecha_nacimiento: fechaNacimiento, ciclo, ...(folio ? { folio } : {}) });
   });
 
   if (invalidRows.length) throw new Error(`Revisa las filas ${invalidRows.slice(0, 5).join(", ")}${invalidRows.length > 5 ? " y otras" : ""}. Cada alumno debe incluir matrícula, nombre, apellido paterno, carrera y fecha válida (DD/MM/AAAA).`);
@@ -234,6 +237,7 @@ function BirthDatePicker({ value, onChange }: { value: string; onChange: (value:
 export default function PadronAdmin() {
   const isPrimaryAdmin = usePrimaryAdmin();
   const { fullName } = useAdminName();
+  const [selectedCycle, setSelectedCycle] = useState(() => new Date().getFullYear());
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setSidebarCollapsed] = useDashboardSidebar();
   
@@ -248,6 +252,9 @@ export default function PadronAdmin() {
   const [assigningFolioId, setAssigningFolioId] = useState<string | null>(null);
   const [folioDraft, setFolioDraft] = useState("");
   const [isSavingFolio, setIsSavingFolio] = useState(false);
+  const [resettingStudentId, setResettingStudentId] = useState<string | null>(null);
+  const [studentCredential, setStudentCredential] = useState<{ nombre: string; matricula: string; temporaryPassword: string } | null>(null);
+  const [copiedStudentPassword, setCopiedStudentPassword] = useState(false);
 
   // Modales
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
@@ -375,11 +382,11 @@ export default function PadronAdmin() {
     const exportToCSV = () => {
     if (filteredAlumnos.length === 0) return;
 
-    const headers = ["Matricula", "Nombre", "Apellido Paterno", "Apellido Materno", "Carrera", "Grado", "Grupo", "Fecha Nacimiento", "Folio", "Estado"];
+    const headers = ["Matricula", "Nombre", "Apellido Paterno", "Apellido Materno", "Carrera", "Grado", "Grupo", "Ciclo", "Fecha Nacimiento", "Folio", "Estado"];
     
     const rows = filteredAlumnos.map(a => [
       a.matricula, a.nombre, a.apellido_paterno, a.apellido_materno, 
-      a.carrera, a.grado, a.grupo, a.fecha_nacimiento, a.folio ?? "",
+      a.carrera, a.grado, a.grupo, a.ciclo ?? "", a.fecha_nacimiento, a.folio ?? "",
       a.registrado ? "Validado" : "Pendiente"
     ]);
 
@@ -413,7 +420,7 @@ export default function PadronAdmin() {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const rows = parseStudentCsv(String(e.target?.result ?? ""));
+        const rows = parseStudentCsv(String(e.target?.result ?? ""), selectedCycle);
         setCsvData(rows);
       } catch (error) {
         setCsvData([]);
@@ -441,7 +448,7 @@ export default function PadronAdmin() {
       const matriculas = csvData.map((alumno) => alumno.matricula.trim().toUpperCase());
       const { data: existingRows, error: existingError } = await supabase
         .from("padron_alumnos")
-        .select("matricula,folio,folio_usado")
+        .select("matricula,folio,folio_usado,ciclo")
         .eq("admin_id", user.id)
         .in("matricula", matriculas);
       if (existingError) throw existingError;
@@ -451,6 +458,7 @@ export default function PadronAdmin() {
         const existing = existingByMatricula.get(matricula);
         return {
           ...alumno,
+          ciclo: Number(existing?.ciclo ?? selectedCycle),
           folio: alumno.folio ? alumno.folio.replace(/\s+/g, "").toUpperCase() : existing?.folio ?? null,
           folio_usado: existing?.folio_usado ?? false,
           admin_id: user.id,
@@ -524,7 +532,7 @@ export default function PadronAdmin() {
     } catch (error: unknown) {
       const code = errorCode(error);
       const message = code === "23505"
-        ? "Ese folio ya está asignado a otro alumno o ya fue utilizado."
+        ? `Ese folio ya está asignado o fue utilizado en el ciclo ${alumno.ciclo ?? selectedCycle}. Puedes reutilizarlo en otro año.`
         : code === "42501"
           ? "No tienes permiso para asignar folios en este padrón. Vuelve a iniciar sesión."
           : "No se pudo asignar el folio. Revisa los datos e inténtalo de nuevo.";
@@ -547,6 +555,7 @@ export default function PadronAdmin() {
       grado: formData.get("grado") as string,
       grupo: formData.get("grupo") as string,
       fecha_nacimiento: formData.get("fecha_nacimiento") as string,
+      ciclo: editingAlumno?.ciclo ?? selectedCycle,
       folio: editingAlumno?.folio_usado
         ? editingAlumno.folio
         : String(formData.get("folio") ?? "").replace(/\s+/g, "").trim().toUpperCase() || null,
@@ -588,7 +597,7 @@ export default function PadronAdmin() {
       const code = errorCode(err);
       const detail = errorMessage(err).toLowerCase();
       const text = code === "23505" && detail.includes("folio")
-        ? "Ese folio ya está asignado a otro alumno. Cada folio solo se puede usar una vez."
+        ? "Ese folio ya está asignado a otra persona dentro de este ciclo. Puedes volver a usarlo en otro año."
         : code === "23505" && detail.includes("matricula")
           ? "Esta matrícula ya está registrada en otro padrón. Cada alumno debe tener una sola ficha."
           : code === "23505"
@@ -634,6 +643,41 @@ export default function PadronAdmin() {
     }
   };
 
+  const resetAlumnoPassword = async (alumno: Alumno) => {
+    if (!alumno.id || !alumno.registrado) return;
+    const name = `${alumno.nombre} ${alumno.apellido_paterno}`.trim();
+    const confirmation = await showDashboardAlert({
+      icon: "warning",
+      title: "Restablecer contraseña",
+      text: `La contraseña actual de ${name} dejará de funcionar. Se generará una temporal que tendrás que entregarle directamente.`,
+      showCancelButton: true,
+      confirmButtonText: "Generar temporal",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+    });
+    if (!confirmation.isConfirmed) return;
+    setResettingStudentId(alumno.id);
+    try {
+      const result = await resetStudentPassword(alumno.id);
+      setStudentCredential({ nombre: name, matricula: result.matricula, temporaryPassword: result.temporaryPassword });
+      setCopiedStudentPassword(false);
+    } catch (reason) {
+      void showDashboardAlert({ icon: "error", title: "No se pudo restablecer", text: userFacingError(reason, "Inténtalo de nuevo o actualiza el padrón.") });
+    } finally {
+      setResettingStudentId(null);
+    }
+  };
+
+  const copyStudentPassword = async () => {
+    if (!studentCredential) return;
+    try {
+      await navigator.clipboard.writeText(studentCredential.temporaryPassword);
+      setCopiedStudentPassword(true);
+    } catch {
+      void showDashboardAlert({ icon: "info", title: "Copia manual", text: "Selecciona y copia la contraseña temporal mostrada." });
+    }
+  };
+
   return (
     <main className="dashboard-page">
       <aside className={`dashboard-sidebar ${isSidebarOpen ? "is-open" : ""} ${isSidebarCollapsed ? "is-collapsed" : ""}`}>
@@ -654,7 +698,7 @@ export default function PadronAdmin() {
           <Link to="/dashboard/eventos?crear=1"><Plus size={18}/>Crear evento</Link>
         </nav>
         <div className="dashboard-sidebar__bottom">
-          <div className="dashboard-profile"><span className="dashboard-avatar">{fullName?.charAt(0) ?? " "}</span><div><strong>{fullName ?? " "}</strong><small>Panel principal</small></div></div>
+          <AdminSidebarProfile subtitle="Panel principal" />
           <Link to="/" className="dashboard-signout"><LogOut size={17}/>Salir al sitio</Link>
         </div>
       </aside>
@@ -692,6 +736,15 @@ export default function PadronAdmin() {
               </div>
               
               <div className="padron-toolbar">
+                <label className="padron-cycle-picker"><span>Ciclo anual</span>
+                  <DashboardSelect
+                    ariaLabel="Ciclo anual del padrón"
+                    placeholder="Selecciona el ciclo"
+                    value={String(selectedCycle)}
+                    onChange={(year) => setSelectedCycle(Number(year))}
+                    options={Array.from({ length: 6 }, (_, index) => new Date().getFullYear() + index).map((year) => ({ value: String(year), label: String(year) }))}
+                  />
+                </label>
                 {/* Buscador */}
                 <div className="padron-search">
                   <Search size={18} />
@@ -736,13 +789,13 @@ export default function PadronAdmin() {
                   <table className="padron-table">
                     <thead>
                       <tr>
-                        <th>Matrícula</th><th>Nombre completo</th><th>Carrera</th><th>Grado y grupo</th><th>Folio</th><th>Estado</th><th className="padron-table__actions">Acciones</th>
+                        <th>Matrícula</th><th>Nombre completo</th><th>Carrera</th><th>Grado y grupo</th><th>Ciclo</th><th>Folio</th><th>Estado</th><th className="padron-table__actions">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
                       {currentAlumnos.map((alumno) => (
                         <tr key={alumno.id}>
-                          <td><strong>{alumno.matricula}</strong></td><td>{alumno.nombre} {alumno.apellido_paterno} {alumno.apellido_materno}</td><td className="padron-table__muted">{alumno.carrera}</td><td>{alumno.grado}° "{alumno.grupo}"</td><td className="padron-folio-cell">{assigningFolioId === alumno.id ? <div className="padron-folio-editor"><input aria-label={`Folio para ${alumno.nombre} ${alumno.apellido_paterno}`} value={folioDraft} onChange={(event) => setFolioDraft(event.target.value.replace(/\s+/g, "").toUpperCase())} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveFolio(alumno); } if (event.key === "Escape") { setAssigningFolioId(null); setFolioDraft(""); } }} maxLength={64} autoFocus disabled={isSavingFolio}/><button type="button" className="padron-folio-save" onClick={() => void saveFolio(alumno)} aria-label="Guardar folio" title="Guardar folio" disabled={isSavingFolio}><Check size={15}/></button><button type="button" className="padron-folio-cancel" onClick={() => { setAssigningFolioId(null); setFolioDraft(""); }} aria-label="Cancelar" title="Cancelar" disabled={isSavingFolio}><X size={15}/></button></div> : alumno.folio ? <span title={alumno.folio}>{alumno.folio}{alumno.folio_usado && <small style={{ display: "block", color: "var(--text-muted)" }}>Utilizado</small>}{!alumno.folio_usado && !alumno.registrado && <button type="button" className="padron-folio-change" onClick={() => { setAssigningFolioId(alumno.id ?? null); setFolioDraft(alumno.folio ?? ""); }}>Cambiar</button>}</span> : alumno.registrado ? <span className="padron-table__muted">Cuenta validada</span> : <button type="button" className="padron-folio-assign" onClick={() => { setAssigningFolioId(alumno.id ?? null); setFolioDraft(""); }}><Plus size={13}/>Asignar</button>}</td><td>
+                          <td><strong>{alumno.matricula}</strong></td><td>{alumno.nombre} {alumno.apellido_paterno} {alumno.apellido_materno}</td><td className="padron-table__muted">{alumno.carrera}</td><td>{alumno.grado}° "{alumno.grupo}"</td><td>{alumno.ciclo ?? "—"}</td><td className="padron-folio-cell">{assigningFolioId === alumno.id ? <div className="padron-folio-editor"><input aria-label={`Folio para ${alumno.nombre} ${alumno.apellido_paterno}`} value={folioDraft} onChange={(event) => setFolioDraft(event.target.value.replace(/\s+/g, "").toUpperCase())} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveFolio(alumno); } if (event.key === "Escape") { setAssigningFolioId(null); setFolioDraft(""); } }} maxLength={64} autoFocus disabled={isSavingFolio}/><button type="button" className="padron-folio-save" onClick={() => void saveFolio(alumno)} aria-label="Guardar folio" title="Guardar folio" disabled={isSavingFolio}><Check size={15}/></button><button type="button" className="padron-folio-cancel" onClick={() => { setAssigningFolioId(null); setFolioDraft(""); }} aria-label="Cancelar" title="Cancelar" disabled={isSavingFolio}><X size={15}/></button></div> : alumno.folio ? <span title={alumno.folio}>{alumno.folio}{alumno.folio_usado && <small style={{ display: "block", color: "var(--text-muted)" }}>Utilizado</small>}{!alumno.folio_usado && !alumno.registrado && <button type="button" className="padron-folio-change" onClick={() => { setAssigningFolioId(alumno.id ?? null); setFolioDraft(alumno.folio ?? ""); }}>Cambiar</button>}</span> : alumno.registrado ? <span className="padron-table__muted">Cuenta validada</span> : <button type="button" className="padron-folio-assign" onClick={() => { setAssigningFolioId(alumno.id ?? null); setFolioDraft(""); }}><Plus size={13}/>Asignar</button>}</td><td>
                             {alumno.registrado ? (
                               <span className="padron-status-badge is-validated">Validado</span>
                             ) : (
@@ -750,6 +803,7 @@ export default function PadronAdmin() {
                             )}
                           </td>
                           <td style={{ padding: "1rem", textAlign: "right", display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+                            {alumno.registrado && <button type="button" className="padron-action-button" onClick={() => void resetAlumnoPassword(alumno)} disabled={resettingStudentId === alumno.id} aria-label={`Restablecer contraseña de ${alumno.nombre} ${alumno.apellido_paterno}`} title="Restablecer contraseña">{resettingStudentId === alumno.id ? <span className="padron-reset-spinner" aria-hidden="true"/> : <KeyRound size={15}/>}</button>}
                             <button className="padron-action-button" onClick={() => openEditor(alumno)} aria-label="Editar">
                               <Pencil size={15} />
                             </button>
@@ -812,7 +866,7 @@ export default function PadronAdmin() {
 
               <label>Folio entregado al alumno
                 <input name="folio" defaultValue={editingAlumno?.folio ?? ""} autoCapitalize="characters" autoComplete="off" maxLength={64} pattern={"[A-Za-z0-9\\x2D]+"} title="Usa solo letras, números o guiones." onInput={(event) => { event.currentTarget.value = event.currentTarget.value.replace(/\s+/g, "").toUpperCase(); }} required={!editingAlumno} disabled={editingAlumno?.folio_usado === true || (editingAlumno?.registrado === true && !editingAlumno.folio)} />
-                <small>{editingAlumno?.folio_usado ? "Este folio ya se utilizó para validar la cuenta y no se puede reasignar." : editingAlumno?.registrado ? "La cuenta ya está validada; no necesita un folio." : "Cada folio es único y permite validar una sola cuenta."}</small>
+                <small>{editingAlumno?.folio_usado ? "Este folio ya se utilizó para validar la cuenta y no se puede reasignar." : editingAlumno?.registrado ? "La cuenta ya está validada; no necesita un folio." : `El folio debe ser único en el ciclo ${editingAlumno?.ciclo ?? selectedCycle}; se puede repetir en otro año.`}</small>
               </label>
               
               <div className="dashboard-form-grid">
@@ -883,7 +937,7 @@ export default function PadronAdmin() {
                     <Upload size={32} />
                     <strong>Sube el archivo CSV del padrón</strong>
                     <span>Haz clic o arrastra el archivo aquí</span>
-                    <small>Formato: Matricula, Nombre, Paterno, Materno, Carrera, Grado, Grupo, FechaNacimiento; Folio es opcional.</small>
+                    <small>Los alumnos se importarán en el ciclo {selectedCycle}. El folio es único dentro de ese ciclo y se puede reutilizar en otro año.</small>
                   </div>
                 </div>
               ) : (
@@ -929,6 +983,24 @@ export default function PadronAdmin() {
                 </button>
               )}
             </div>
+          </section>
+        </div>
+      )}
+
+      {studentCredential && (
+        <div className="dashboard-modal-backdrop" onMouseDown={() => setStudentCredential(null)}>
+          <section className="dashboard-modal padron-reset-modal" role="dialog" aria-modal="true" aria-labelledby="padron-reset-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="dashboard-modal__header">
+              <div><p className="dashboard-eyebrow">ACCESO DEL ALUMNO</p><h2 id="padron-reset-title">Contraseña temporal lista</h2></div>
+              <button type="button" onClick={() => setStudentCredential(null)} aria-label="Cerrar"><X size={20}/></button>
+            </div>
+            <div className="padron-reset-modal__body">
+              <p><strong>{studentCredential.nombre}</strong><br/><span>{studentCredential.matricula}</span></p>
+              <p>Entrégale esta contraseña directamente. La anterior ya dejó de funcionar. Al iniciar sesión en la PWA se le pedirá crear una nueva.</p>
+              <code>{studentCredential.temporaryPassword}</code>
+              <button type="button" className="dashboard-primary-button" onClick={() => void copyStudentPassword()}>{copiedStudentPassword ? <Check size={16}/> : <Copy size={16}/>} {copiedStudentPassword ? "Copiada" : "Copiar contraseña"}</button>
+            </div>
+            <div className="dashboard-modal__footer"><button type="button" onClick={() => setStudentCredential(null)}>Cerrar</button></div>
           </section>
         </div>
       )}

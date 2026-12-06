@@ -16,6 +16,8 @@ export async function getEventsFromSupabase(): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from("events")
     .select("*")
+    .eq("is_archived", false)
+    .eq("show_on_landingpage", true)
     .order("fecha_inicio", { ascending: true });
 
   if (error) {

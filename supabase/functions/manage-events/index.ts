@@ -23,6 +23,7 @@ const eventSchema = z.object({
 const requestSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("create"), event: eventSchema }),
   z.object({ operation: z.literal("update"), id: z.string().uuid(), event: eventSchema }),
+  z.object({ operation: z.literal("set_state"), id: z.string().uuid(), is_archived: z.boolean().optional(), show_on_landingpage: z.boolean().optional() }),
   z.object({ operation: z.literal("delete"), id: z.string().uuid() }),
 ]);
 
@@ -82,10 +83,23 @@ serve(async (req) => {
     if (profileError || profile?.role !== "admin") throw new Error("No tienes permisos de administrador.");
 
     const input = requestSchema.parse(await req.json());
+    if (input.operation === "set_state" && input.is_archived === undefined && input.show_on_landingpage === undefined) {
+      throw new Error("Indica qué estado del evento quieres actualizar.");
+    }
     if (input.operation === "delete") {
       const { error } = await supabaseAdmin.from("events").delete().eq("id", input.id);
       if (error) throw error;
       return json({ id: input.id });
+    }
+
+    if (input.operation === "set_state") {
+      const state = {
+        ...(input.is_archived !== undefined ? { is_archived: input.is_archived } : {}),
+        ...(input.show_on_landingpage !== undefined ? { show_on_landingpage: input.show_on_landingpage } : {}),
+      };
+      const { data, error } = await supabaseAdmin.from("events").update(state).eq("id", input.id).select().single();
+      if (error) throw error;
+      return json({ event: data });
     }
 
     const { event } = input;
