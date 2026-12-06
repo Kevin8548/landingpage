@@ -36,3 +36,15 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// La PWA solo se activa en producción. El service worker almacena la interfaz,
+// nunca respuestas de Supabase, sesiones ni datos del padrón.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/landingpage/sw.js", { scope: "/landingpage/", updateViaCache: "none" })
+      .catch((error: unknown) => {
+        console.error("No se pudo registrar la aplicación instalable:", error);
+      });
+  });
+}

@@ -98,6 +98,10 @@ interface ChatMessage {
 
       const checkCareersEnd = () => {
         if (hasTriggeredCareerPrompt.current) return;
+        // En móvil el botón flotante ya ocupa parte del área útil. El mensaje
+        // automático taparía el contenido; el asistente sigue disponible desde
+        // su botón para quien quiera abrirlo.
+        if (window.matchMedia("(max-width: 640px)").matches) return;
         const section = document.getElementById("carreras");
         if (!section) return;
 
@@ -113,7 +117,15 @@ interface ChatMessage {
       };
 
       window.addEventListener("scroll", checkCareersEnd, { passive: true });
-      return () => window.removeEventListener("scroll", checkCareersEnd);
+      const dismissMobilePrompt = () => {
+        if (window.matchMedia("(max-width: 640px)").matches) setShowCareerPrompt(false);
+      };
+      window.addEventListener("resize", dismissMobilePrompt);
+      dismissMobilePrompt();
+      return () => {
+        window.removeEventListener("scroll", checkCareersEnd);
+        window.removeEventListener("resize", dismissMobilePrompt);
+      };
     }, [pathname, isOpen]);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
