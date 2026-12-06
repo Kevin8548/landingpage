@@ -2,6 +2,7 @@ export interface Materia {
   nombre: string;
   clave: boolean;
   descripcion?: string;
+  docentes?: string[];
 }
 
 export interface StudentLifeImage {

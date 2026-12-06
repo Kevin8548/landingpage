@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { supabase } from "../lib/supabase";
 import {
   getEventsFromSupabase,
   createEventInSupabase,
@@ -86,6 +87,47 @@ export function useEventosStore() {
     // Loads the server-backed event list asynchronously on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reloadEvents();
+  }, [reloadEvents]);
+
+  useEffect(() => {
+    let refreshTimer: number | undefined;
+    let fallbackTimer: number | undefined;
+    const refresh = () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        void reloadEvents();
+      }, 120);
+    };
+    const channel = supabase
+      .channel(`public-events-live-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, refresh)
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          if (fallbackTimer !== undefined) window.clearInterval(fallbackTimer);
+          fallbackTimer = undefined;
+          // Reconsulta después de conectar para cubrir cambios ocurridos
+          // mientras el canal todavía se estaba suscribiendo.
+          void reloadEvents();
+        } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status) && fallbackTimer === undefined) {
+          // Si Realtime no está disponible, la landing sigue sincronizada
+          // consultando periódicamente la misma lista filtrada del servidor.
+          fallbackTimer = window.setInterval(() => {
+            if (!document.hidden) void reloadEvents();
+          }, 15_000);
+        }
+      });
+
+    const refreshWhenVisible = () => {
+      if (!document.hidden) void reloadEvents();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      if (fallbackTimer !== undefined) window.clearInterval(fallbackTimer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      void supabase.removeChannel(channel);
+    };
   }, [reloadEvents]);
 
   const updateEventField = useCallback(

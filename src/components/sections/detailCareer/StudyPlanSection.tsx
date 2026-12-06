@@ -1,7 +1,7 @@
 // components/sections/StudyPlanSection.tsx
 import { memo, useMemo, useRef } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, UserRound } from "lucide-react";
 import type { Cuatrimestre, Materia } from "../../../data/careerDetails";
 
 interface StudyPlanSectionProps {
@@ -20,6 +20,15 @@ function chunkInPairs<T>(items: T[]): T[][] {
 // Cuatrimestres 1-6 pertenecen a TSU, 7-10 a Ingeniería.
 function getPrograma(pair: Cuatrimestre[]): string {
   return pair[0].numero <= 6 ? "TSU" : "ING";
+}
+
+function jumpToProfessor(professorName: string) {
+  window.dispatchEvent(
+    new CustomEvent("utt:select-professor", { detail: professorName }),
+  );
+  document
+    .getElementById("detalle-profesores")
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 const MateriaItem = memo(function MateriaItem({ materia }: { materia: Materia }) {
@@ -45,6 +54,22 @@ const MateriaItem = memo(function MateriaItem({ materia }: { materia: Materia })
         <p className="mt-1 text-xs text-dark-text-muted leading-snug">
           {materia.descripcion}
         </p>
+      )}
+      {materia.docentes && materia.docentes.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {materia.docentes.map((docente) => (
+            <button
+              key={docente}
+              type="button"
+              onClick={() => jumpToProfessor(docente)}
+              title={`Ver perfil de ${docente} en la foto del claustro`}
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300/90 transition-colors hover:border-amber/60 hover:bg-amber/15 hover:text-amber cursor-pointer"
+            >
+              <UserRound className="h-2.5 w-2.5 shrink-0" />
+              <span>{docente}</span>
+            </button>
+          ))}
+        </div>
       )}
     </li>
   );

@@ -65,12 +65,12 @@ export const desarrolloSoftware: CareerDetail = {
     numero: 1,
     nivel: "Nivel de Fundamentos",
     materias: [
-        { nombre: "Inglés I", clave: false },
-        { nombre: "Desarrollo Humano y Valores", clave: false },
-        { nombre: "Fundamentos Matemáticos", clave: false },
-        { nombre: "Fundamentos de Redes", clave: true, descripcion: "Comprende cómo se comunican los sistemas, base para cualquier desarrollo distribuido." },
+        { nombre: "Inglés I", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Desarrollo Humano y Valores", clave: false, docentes: ["Anabel García Fernández de Lara"] },
+        { nombre: "Fundamentos Matemáticos", clave: false, docentes: ["Plácido Hernández Martínez"] },
+        { nombre: "Fundamentos de Redes", clave: true, descripcion: "Comprende cómo se comunican los sistemas, base para cualquier desarrollo distribuido.", docentes: ["Juan Gabriel Valencia Muñoz"] },
         { nombre: "Física", clave: false },
-        { nombre: "Fundamentos de Programación", clave: true, descripcion: "La piedra angular para dominar la lógica estructurada y la resolución de problemas lógicos." },
+        { nombre: "Fundamentos de Programación", clave: true, descripcion: "La piedra angular para dominar la lógica estructurada y la resolución de problemas lógicos.", docentes: ["Elizabeth Cortes Ramos", "Angelina Briones Cerezo"] },
         { nombre: "Comunicación y Habilidades Digitales", clave: false }
     ]
     },
@@ -78,7 +78,7 @@ export const desarrolloSoftware: CareerDetail = {
     numero: 2,
     nivel: "Especialización Inicial",
     materias: [
-        { nombre: "Inglés II", clave: false },
+        { nombre: "Inglés II", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
         { nombre: "Habilidades Socioemocionales y Manejo de Conflictos", clave: false },
         { nombre: "Cálculo Diferencial", clave: false },
         { nombre: "Conmutación y Enrutamiento de Redes", clave: false },
@@ -91,25 +91,25 @@ export const desarrolloSoftware: CareerDetail = {
     numero: 3,
     nivel: "Consolidación de Datos y Objetos",
     materias: [
-        { nombre: "Inglés III", clave: false },
+        { nombre: "Inglés III", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
         { nombre: "Desarrollo del Pensamiento y Toma de Decisiones", clave: false },
         { nombre: "Cálculo Integral", clave: false },
         { nombre: "Tópicos de Calidad para el Diseño de Software", clave: true, descripcion: "Aplica estándares de calidad que distinguen software profesional de código improvisado." },
         { nombre: "Bases de Datos", clave: true, descripcion: "Diseña modelos relacionales sólidos para persistir la información de tus aplicaciones." },
         { nombre: "Programación Orientada a Objetos", clave: true, descripcion: "Aprende a estructurar software modular, reutilizable y escalable bajo estándares de la industria." },
-        { nombre: "Proyecto Integrador I", clave: false }
+        { nombre: "Proyecto Integrador I", clave: false, docentes: ["Margarita Lima Esteban"] }
     ]
     },
     {
     numero: 4,
     nivel: "Desarrollo Avanzado",
     materias: [
-        { nombre: "Inglés IV", clave: false },
-        { nombre: "Ética Profesional", clave: false },
+        { nombre: "Inglés IV", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Ética Profesional", clave: false, docentes: ["Anabel García Fernández de Lara", "Estefanía Escobar Pérez"] },
         { nombre: "Cálculo de Varias Variables", clave: false },
-        { nombre: "Aplicaciones Web", clave: true, descripcion: "Construye interfaces y lógica de negocio para el entorno más demandado del mercado." },
-        { nombre: "Estructura de Datos", clave: true, descripcion: "Optimiza el rendimiento de tus programas eligiendo la estructura correcta para cada problema." },
-        { nombre: "Desarrollo de Aplicaciones Móviles", clave: true, descripcion: "Diseña e implementa apps nativas e híbridas para dispositivos Android e iOS." },
+        { nombre: "Aplicaciones Web", clave: true, descripcion: "Construye interfaces y lógica de negocio para el entorno más demandado del mercado.", docentes: ["Elizabeth Cortes Ramos", "Francisco López Briones"] },
+        { nombre: "Estructura de Datos", clave: true, descripcion: "Optimiza el rendimiento de tus programas eligiendo la estructura correcta para cada problema.", docentes: ["Elizabeth Cortes Ramos"] },
+        { nombre: "Desarrollo de Aplicaciones Móviles", clave: true, descripcion: "Diseña e implementa apps nativas e híbridas para dispositivos Android e iOS.", docentes: ["Julia Gabriela Nieva Paredes"] },
         { nombre: "Análisis y Diseño de Software", clave: false }
     ]
     },
@@ -117,13 +117,13 @@ export const desarrolloSoftware: CareerDetail = {
     numero: 5,
     nivel: "Ingeniería e Integración",
     materias: [
-        { nombre: "Inglés V", clave: false },
+        { nombre: "Inglés V", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
         { nombre: "Liderazgo de Equipos de Alto Desempeño", clave: false },
         { nombre: "Ecuaciones Diferenciales", clave: false },
-        { nombre: "Aplicaciones Web Orientadas a Servicios", clave: true, descripcion: "Aprende a crear y consumir APIs RESTful integrando arquitecturas modernas de microservicios." },
-        { nombre: "Bases de Datos Avanzadas", clave: true, descripcion: "Trabaja con motores NoSQL, optimización de consultas y modelos de datos a gran escala." },
-        { nombre: "Estándares y Métricas para el Desarrollo de Software", clave: true, descripcion: "Mide y mejora la calidad de tu código con métricas usadas por la industria." },
-        { nombre: "Proyecto Integrador II", clave: false }
+        { nombre: "Aplicaciones Web Orientadas a Servicios", clave: true, descripcion: "Aprende a crear y consumir APIs RESTful integrando arquitecturas modernas de microservicios.", docentes: ["Francisco López Briones"] },
+        { nombre: "Bases de Datos Avanzadas", clave: true, descripcion: "Trabaja con motores NoSQL, optimización de consultas y modelos de datos a gran escala.", docentes: ["Francisco López Briones"] },
+        { nombre: "Estándares y Métricas para el Desarrollo de Software", clave: true, descripcion: "Mide y mejora la calidad de tu código con métricas usadas por la industria.", docentes: ["Diana Lizeth Ahuatzi Reyes"] },
+        { nombre: "Proyecto Integrador II", clave: false, docentes: ["Margarita Lima Esteban"] }
     ]
     },
     {

@@ -44,7 +44,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
       <AnimatePresence>
         {state && (
           <motion.div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg)]/70 backdrop-blur-sm px-4"
+            className="dashboard-confirm-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg)]/70 backdrop-blur-sm px-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -59,7 +59,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="w-full max-w-sm rounded-2xl border border-[var(--line)] bg-[var(--glass)] backdrop-blur-md p-6 shadow-2xl shadow-black/40"
+              className="dashboard-confirm-dialog w-full max-w-sm rounded-2xl border border-[var(--line)] bg-[var(--glass)] backdrop-blur-md p-6 shadow-2xl shadow-black/40"
             >
               <div className="flex items-start gap-3">
                 <span
@@ -72,11 +72,11 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
                   <FiAlertTriangle className="w-4 h-4" />
                 </span>
                 <div>
-                  <h3 className="font-display text-lg font-semibold text-[var(--ink)]">
+                  <h3 className="dashboard-confirm-dialog__title font-display text-lg font-semibold text-[var(--ink)]">
                     {state.title ?? "¿Estás seguro?"}
                   </h3>
                   {state.description && (
-                    <p className="text-sm text-[var(--muted)] mt-1 leading-relaxed">
+                    <p className="dashboard-confirm-dialog__description text-sm text-[var(--muted)] mt-1 leading-relaxed">
                       {state.description}
                     </p>
                   )}
@@ -87,16 +87,16 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
                 <button
                   type="button"
                   onClick={() => settle(false)}
-                  className="px-4 py-2 rounded-full text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--ink)]/5 transition-colors"
+                  className="dashboard-confirm-dialog__cancel px-4 py-2 rounded-full text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--ink)]/5 transition-colors"
                 >
                   {state.cancelLabel ?? "Cancelar"}
                 </button>
                 <button
                   type="button"
                   onClick={() => settle(true)}
-                  className={`px-5 py-2 rounded-full text-sm font-semibold text-[var(--bg)] transition-colors ${
+                  className={`dashboard-confirm-dialog__confirm px-5 py-2 rounded-full text-sm font-semibold text-[var(--bg)] transition-colors ${
                     state.destructive
-                      ? "bg-[var(--orange)] hover:brightness-110"
+                      ? "is-danger bg-[var(--orange)] hover:brightness-110"
                       : "bg-[var(--green)] hover:brightness-110"
                   }`}
                 >

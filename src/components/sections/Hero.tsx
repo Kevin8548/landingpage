@@ -1,9 +1,9 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import "./Hero.css";
-import ParticleMorph from "./ParticleMorph";
+const ParticleMorph = lazy(() => import("./ParticleMorph"));
 
 function SocialIcon({ children }: { children: ReactNode }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
@@ -86,7 +86,9 @@ function TerminalCarousel() {
   return (
     <div className="term-carousel" aria-hidden="true">
       <FloatingLabels />
-      <ParticleMorph />
+      <Suspense fallback={<span className="particle-morph-fallback" />}>
+        <ParticleMorph />
+      </Suspense>
     </div>
   );
 }
