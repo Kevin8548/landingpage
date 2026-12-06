@@ -1529,6 +1529,21 @@ html.dark .dashboard-primary-button:hover { background:#0e4829; }
 .padron-header-actions,.padron-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .padron-section-heading { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(320px,385px); align-items:start; gap:16px; }
 .padron-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; margin-left:0; }
+.padron-cycle-picker { display:flex; align-items:center; gap:8px; color:var(--dash-muted); font-size:12px; white-space:nowrap; }
+.padron-cycle-picker .dashboard-custom-select { flex:0 0 100px; width:100px; }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-picker__trigger { position:relative; display:flex; min-height:42px; flex-direction:row; align-items:center; justify-content:flex-start; padding:0 32px 0 12px; border-radius:10px; }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-picker__trigger > span { display:block; flex:1; line-height:1.2; }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-picker__trigger > svg { position:absolute; top:50%; right:10px; margin:0; transform:translateY(-50%); }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-picker__trigger[aria-expanded="true"] > svg { transform:translateY(-50%) rotate(180deg); }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-menu { max-height:150px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#aab5ad transparent; gap:2px; padding:5px; }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-menu::-webkit-scrollbar { width:6px; }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-menu::-webkit-scrollbar-track { background:transparent; }
+.padron-cycle-picker .dashboard-custom-select .dashboard-event-type-menu::-webkit-scrollbar-thumb { border-radius:8px; background:#aab5ad; }
+html.dark .padron-cycle-picker .dashboard-custom-select .dashboard-event-type-menu { scrollbar-color:#46505c transparent; }
+html.dark .padron-cycle-picker .dashboard-custom-select .dashboard-event-type-menu::-webkit-scrollbar-thumb { background:#46505c; }
+.padron-cycle-picker .dashboard-event-type-menu button { min-height:31px; justify-content:center; padding:6px 8px; text-align:center; }
+.padron-cycle-picker .dashboard-event-type-menu button.is-selected { color:var(--dash-green); background:color-mix(in srgb,var(--dash-green) 16%,var(--dash-bg)); }
+html.dark .padron-cycle-picker .dashboard-event-type-menu button.is-selected { color:#8ce3a4; background:#24402e; }
 .padron-search { position:relative; min-width:min(300px, 100%); }
 .padron-search > svg { position:absolute; top:50%; left:14px; color:var(--dash-muted); transform:translateY(-50%); pointer-events:none; }
 .padron-search__input { width:100%; min-height:42px; padding:0 14px 0 42px; border:1px solid var(--dash-line); border-radius:10px; outline:0; color:var(--dash-ink); background:var(--dash-bg); font:inherit; font-size:13px; }
@@ -1619,7 +1634,7 @@ html:not(.dark) .eventos-board input[type="date"]::-webkit-calendar-picker-indic
 }
 
 @media (min-width:851px) { .padron-section-heading { display:flex !important; justify-content:space-between; }.padron-toolbar { display:flex; width:auto; margin-left:auto; justify-content:flex-end; }.padron-search { width:385px; } }
-@media (max-width:850px) { .padron-section-heading { grid-template-columns:1fr; }.padron-toolbar { max-width:520px; }.padron-search { width:100%; } }
+@media (max-width:850px) { .padron-section-heading { grid-template-columns:1fr; }.padron-toolbar { display:flex; flex-wrap:wrap; max-width:520px; }.padron-search { flex:1 1 100%; width:100%; } }
 @media (max-width:700px) { .padron-toolbar { display:flex; width:100%; margin-left:0; }.padron-search { width:100%; }.padron-export-button,.padron-csv-button,.padron-header-actions .dashboard-primary-button,.padron-header-actions .dashboard-secondary-button { flex:1; }.padron-header-actions { width:100%; }.padron-section-heading { align-items:flex-start; } }
 
 /* SweetAlert mantiene el aviso de validación dentro del mismo lenguaje visual oscuro. */
