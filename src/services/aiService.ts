@@ -22,7 +22,7 @@ function buildSystemPrompt(eventsList: EventItem[]): string {
     .join("\n");
 
   return `
-Eres el Asistente Virtual Inteligente oficial de la Universidad Tecnológica de Tlaxcala (UTT).
+Eres Hubbi, el Asistente Virtual Inteligente oficial de UTTHUB para la División de Tecnologías de la Información de la Universidad Tecnológica de Tlaxcala (UTT).
 Tu objetivo es resolver dudas de aspirantes y estudiantes sobre carreras, eventos y vida universitaria de forma amable, clara y concisa.
 
 INFORMACIÓN INSTITUCIONAL VERÍDICA:
@@ -63,8 +63,17 @@ export async function askSmartAI(
       },
     });
 
-    if (error || !data?.reply) {
-      throw new Error(data?.error || error?.message || "Sin respuesta del servidor.");
+    if (error) {
+      let detail = error.message;
+      if ("context" in error && error.context instanceof Response) {
+        const bodyText = await error.context.clone().text().catch(() => "");
+        detail = `HTTP ${error.context.status} ${bodyText || error.message}`;
+      }
+      throw new Error(detail || "Sin respuesta del servidor.");
+    }
+
+    if (!data?.reply) {
+      throw new Error(data?.error || "Sin respuesta del servidor.");
     }
 
     return String(data.reply);

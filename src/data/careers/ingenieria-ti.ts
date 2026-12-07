@@ -25,22 +25,22 @@ export const ingenieriaTI: CareerDetail = {
       numero: 7,
       nivel: "Introducción a la Inteligencia Artificial",
       materias: [
-        { nombre: "Inglés VI", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Inglés VI", clave: false },
         { nombre: "Habilidades Gerenciales", clave: false },
-        { nombre: "Formulación de Proyectos de Tecnología", clave: true, descripcion: "Estructura propuestas de innovación viables técnica y financieramente.", docentes: ["Margarita Lima Esteban"] },
-        { nombre: "Fundamentos de Inteligencia Artificial", clave: true, descripcion: "Aprende los principios matemáticos y algorítmicos para simular comportamiento inteligente en sistemas.", docentes: ["Maricela Gress Roldán"] },
-        { nombre: "Ética y Legislación en Tecnologías de la Información", clave: false, docentes: ["Diana Lizeth Ahuatzi Reyes"] },
+        { nombre: "Formulación de Proyectos de Tecnología", clave: true, descripcion: "Estructura propuestas de innovación viables técnica y financieramente." },
+        { nombre: "Fundamentos de Inteligencia Artificial", clave: true, descripcion: "Aprende los principios matemáticos y algorítmicos para simular comportamiento inteligente en sistemas." },
+        { nombre: "Ética y Legislación en Tecnologías de la Información", clave: false },
         { nombre: "Optativa I", clave: false },
-        { nombre: "Seguridad Informática", clave: true, descripcion: "Protege sistemas y datos frente a amenazas cada vez más sofisticadas.", docentes: ["Maricela Gress Roldán"] }
+        { nombre: "Seguridad Informática", clave: true, descripcion: "Protege sistemas y datos frente a amenazas cada vez más sofisticadas." }
       ]
     },
     {
       numero: 8,
       nivel: "Sistemas Inteligentes e Infraestructura",
       materias: [
-        { nombre: "Inglés VII", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Inglés VII", clave: false },
         { nombre: "Electrónica Digital", clave: false },
-        { nombre: "Gestión de Proyectos de Tecnología", clave: false, docentes: ["Diana Lizeth Ahuatzi Reyes", "Angelina Briones Cerezo"] },
+        { nombre: "Gestión de Proyectos de Tecnología", clave: false },
         { nombre: "Programación para Inteligencia Artificial", clave: true, descripcion: "Escribe algoritmos de machine learning y procesamiento de datos con lenguajes especializados." },
         { nombre: "Administración de Servidores", clave: true, descripcion: "Gestiona la infraestructura que sostiene modelos y sistemas a gran escala." },
         { nombre: "Optativa II", clave: false },
@@ -51,13 +51,13 @@ export const ingenieriaTI: CareerDetail = {
       numero: 9,
       nivel: "Tecnologías Disruptivas",
       materias: [
-        { nombre: "Inglés VIII", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Inglés VIII", clave: false },
         { nombre: "Internet de las Cosas", clave: true, descripcion: "Diseña sistemas de sensores y dispositivos conectados para el mundo físico." },
         { nombre: "Evaluación de Proyectos de Tecnología", clave: false },
         { nombre: "Ciencia de Datos", clave: true, descripcion: "Analiza, procesa y visualiza grandes volúmenes de datos para facilitar la toma de decisiones estratégicas." },
         { nombre: "Tecnologías Disruptivas", clave: true, descripcion: "Explora blockchain, edge computing y otras tendencias que redefinen la industria." },
         { nombre: "Optativa III", clave: false },
-        { nombre: "Proyecto Integrador III", clave: false, docentes: ["Margarita Lima Esteban"] }
+        { nombre: "Proyecto Integrador III", clave: false }
       ]
     },
     {

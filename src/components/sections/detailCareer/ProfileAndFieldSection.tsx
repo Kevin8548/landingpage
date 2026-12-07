@@ -1,10 +1,16 @@
 // src/components/sections/detail/ProfileAndFieldSection.tsx
 import { memo, useRef, useState } from "react";
-import { motion, useScroll, useTransform, useMotionValueEvent, MotionValue } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
 import { Check, Briefcase } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { iconMap } from "../../../lib/iconMap";
-
 
 interface ProfileAndFieldSectionProps {
   title: string;
@@ -40,193 +46,201 @@ function ChecklistItem({
   );
 }
 
-function VerticalLabel({ text }: { text: string }) {
-  return (
-    <span
-      style={{ writingMode: "vertical-rl" }}
-      className="rotate-180 font-serif text-base md:text-lg tracking-widest text-neutral-300 whitespace-nowrap"
-    >
-      {text}
-    </span>
-  );
-}
+/* ---------------- Sticky Profiles (cortina clip-path en GPU) ---------------- */
 
-/* ---------------- Sequential horizontal accordion ---------------- */
-
-type PanelType = "title" | "points" | "image";
-
-interface Panel {
-  id: string;
-  type: PanelType;
-  title: string;
-  subtitle?: string;
-  icon?: LucideIcon;
-  items?: string[];
-  image?: string;
-  color?: "orange" | "green";
-}
-
-// Los paneles con listas necesitan una ventana de lectura más amplia que los
-// paneles visuales. Los pesos se normalizan al total del recorrido de scroll.
-const getPanelScrollWeight = (panel: Panel) => {
-  if (panel.type === "points") return 2;
-  return panel.type === "title" ? 0.75 : 0.625;
-};
-
-function SequentialPanel({
-  panel,
-  start,
-  end,
-  isLast,
-  scrollYProgress,
+function StickyProfilesShowcase({
+  title,
+  icon: CareerIcon,
+  perfilIngreso,
+  perfilEgreso,
+  imagenIngreso,
+  imagenEgreso,
 }: {
-  panel: Panel;
-  start: number;
-  end: number;
-  isLast: boolean;
-  scrollYProgress: MotionValue<number>;
+  title: string;
+  icon?: LucideIcon;
+  perfilIngreso?: string[];
+  perfilEgreso: string[];
+  imagenIngreso?: string;
+  imagenEgreso?: string;
 }) {
-  const duration = end - start;
-  const s0 = start;
-  const s1 = s0 + duration * 0.3;
-  const s2 = end - duration * 0.35;
-  const s3 = end;
-
-  const flexGrow = useTransform(
-    scrollYProgress,
-    [s0, s1, s2, s3],
-    isLast ? [1, 6, 6, 6] : [1, 6, 6, 1.6]
-  );
-
-  const panelOpacity = useTransform(
-    scrollYProgress,
-    [s0, s1, s2, s3],
-    isLast ? [0.15, 1, 1, 1] : [0.15, 1, 1, 0.45]
-  );
-
-  // estado discreto: ¿está "abierto" ahora? (mismo umbral que usa el flexGrow para terminar de expandirse)
-  const [isOpen, setIsOpen] = useState(false);
-  const isOpenRef = useRef(false);
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const nextIsOpen = v >= s1 && v < s3;
-
-    // El listener se ejecuta en cada frame de scroll, pero React solo necesita
-    // renderizar cuando el panel realmente cambia entre abierto y cerrado.
-    if (nextIsOpen !== isOpenRef.current) {
-      isOpenRef.current = nextIsOpen;
-      setIsOpen(nextIsOpen);
-    }
-  });
-
-  return (
-    <motion.div
-      style={{ flexGrow, opacity: panelOpacity }}
-      className="relative h-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--glass)]"
-    >
-      {(panel.type === "image" || panel.type === "title") && panel.image && (
-        <img
-          src={panel.image}
-          alt={panel.title}
-          loading="lazy"
-          decoding="async"
-          className={`absolute inset-0 h-full w-full object-cover ${
-            panel.type === "title" ? "opacity-25" : ""
-          }`}
-        />
-      )}
-      {panel.type === "image" && panel.image && (
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/10" />
-      )}
-      {panel.type === "title" && panel.image && (
-        <div className="absolute inset-0 bg-black/70" />
-      )}
-
-      <motion.div
-        animate={{ opacity: isOpen ? 0 : 1 }}
-        transition={{ duration: 0.25, delay: isOpen ? 0 : 0.25 }}
-        className="pointer-events-none absolute inset-0 flex items-center justify-center"
-      >
-        <VerticalLabel text={panel.title} />
-      </motion.div>
-
-      <motion.div
-        animate={{ opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.25, delay: isOpen ? 0.35 : 0 }}
-        className={`absolute inset-0 flex min-w-[260px] flex-col items-center justify-center p-6 text-center md:p-10 ${
-          isOpen ? "" : "pointer-events-none"
-        }`}
-      >
-        {panel.type === "title" && (
-          <>
-            {panel.icon && (
-              <panel.icon
-                className="mb-6 h-12 w-12 md:h-16 md:w-16 text-amber"
-                strokeWidth={1.9}
-              />
-            )}
-            <h2 className="max-w-[14ch] text-center font-serif text-3xl md:text-5xl tracking-[0.1em] leading-tight md:max-w-[18ch]">
-              {panel.title}
-            </h2>
-          </>
-        )}
-
-        {panel.type === "points" && (
-          <div className="w-full text-left">
-            <h3 className="font-serif text-2xl md:text-5xl mb-6 whitespace-nowrap">{panel.title}</h3>
-            <ul className="flex flex-col gap-4">
-              {panel.items?.map((item) => (
-                <ChecklistItem key={item} item={item} color={panel.color ?? "orange"} />
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {panel.type === "image" && (
-          <h3 className="font-serif text-2xl md:text-3xl text-white whitespace-nowrap self-start mt-auto">
-            {panel.title}
-          </h3>
-        )}
-      </motion.div>
-    </motion.div>
-  );
-}
-
-
-function SequentialProfileAccordion({ panels }: { panels: Panel[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  const hasIngreso = Boolean(perfilIngreso && perfilIngreso.length > 0);
+  const [phase, setPhase] = useState<"ingreso" | "egreso">("ingreso");
+  const phaseRef = useRef<"ingreso" | "egreso">("ingreso");
+
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end end"],
   });
-  const totalWeight = panels.reduce(
-    (total, panel) => total + getPanelScrollWeight(panel),
-    0,
-  );
-  const ranges = panels.reduce<{ start: number; end: number }[]>((result, panel) => {
-    const start = result.at(-1)?.end ?? 0;
-    const end = start + getPanelScrollWeight(panel) / totalWeight;
-    return [...result, { start, end }];
-  }, []);
+
+  useMotionValueEvent(scrollYProgress, "change", (value) => {
+    const nextPhase: "ingreso" | "egreso" = value >= 0.5 ? "egreso" : "ingreso";
+    if (nextPhase !== phaseRef.current) {
+      phaseRef.current = nextPhase;
+      setPhase(nextPhase);
+    }
+  });
+
+  const isEgreso = phase === "egreso";
+  const activeItems = isEgreso ? perfilEgreso : (perfilIngreso ?? []);
+  const activeImage = isEgreso
+    ? (imagenEgreso ?? imagenIngreso)
+    : (imagenIngreso ?? imagenEgreso);
+
+  if (!hasIngreso) {
+    return (
+      <div className="relative bg-dark-bg px-16 py-24">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+          <div>
+            <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-amber">
+              {CareerIcon && <CareerIcon className="h-4 w-4" />}
+              {title}
+            </p>
+            <h2 className="mt-3 font-serif text-5xl text-white">
+              Perfil de Egreso
+            </h2>
+            <ul className="mt-8 flex flex-col gap-4">
+              {perfilEgreso.map((item) => (
+                <ChecklistItem key={item} item={item} color="orange" />
+              ))}
+            </ul>
+          </div>
+          {imagenEgreso && (
+            <div className="relative h-[520px] overflow-hidden rounded-3xl border border-amber/30 bg-dark-bg-alt">
+              <img
+                src={imagenEgreso}
+                alt="Perfil de Egreso"
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div ref={ref} className="relative" style={{ height: `${panels.length * 100}vh` }}>
-      <div className="sticky top-0 flex h-screen items-stretch gap-3 overflow-hidden px-6 py-24 md:px-16">
-        {panels.map((panel, index) => (
-            <SequentialPanel
-              key={panel.id}
-              panel={panel}
-              start={ranges[index].start}
-              end={ranges[index].end}
-              isLast={index === panels.length - 1}
-              scrollYProgress={scrollYProgress}
-            />
-          ))}
+    <div ref={ref} className="relative h-[220vh] bg-dark-bg">
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden px-12 xl:px-16">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[auto_1.15fr_0.95fr] items-center gap-10 xl:gap-14">
+          {/* Riel lateral: verde en Ingreso y cambia a ámbar al llegar a Egreso */}
+          <div className="flex flex-col items-center gap-4 select-none">
+            <span
+              className={`font-mono text-xs font-bold tracking-widest transition-opacity duration-300 ${
+                isEgreso ? "text-emerald-400/35" : "text-emerald-400"
+              }`}
+            >
+              01
+            </span>
+            <div className="relative h-44 w-[3px] overflow-hidden rounded-full bg-white/15">
+              <motion.div
+                style={{ scaleY: scrollYProgress, transformOrigin: "top" }}
+                className={`h-full w-full rounded-full transition-colors duration-300 ${
+                  isEgreso ? "bg-amber" : "bg-emerald-400"
+                }`}
+              />
+            </div>
+            <span
+              className={`font-mono text-xs font-bold tracking-widest transition-opacity duration-300 ${
+                isEgreso ? "text-amber" : "text-amber/35"
+              }`}
+            >
+              02
+            </span>
+          </div>
+
+          {/* Columna de contenido con transición exclusiva (jamás se enciman) */}
+          <div className="flex min-h-[430px] flex-col justify-center">
+            <p className="mb-4 inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-neutral-400">
+              {CareerIcon && <CareerIcon className="h-4 w-4 text-amber" />}
+              {title}
+            </p>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={phase}
+                initial={{ opacity: 0, y: isEgreso ? 20 : -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: isEgreso ? -20 : 20 }}
+                transition={{ duration: 0.24, ease: "easeOut" }}
+              >
+                <span
+                  className={`font-mono text-xs font-semibold uppercase tracking-[0.2em] ${
+                    isEgreso ? "text-amber" : "text-emerald-400"
+                  }`}
+                >
+                  {isEgreso ? "Al concluir tu formación" : "Al iniciar la carrera"}
+                </span>
+                <h2 className="mt-2 font-serif text-4xl text-white xl:text-5xl">
+                  {isEgreso ? "Perfil de Egreso" : "Perfil de Ingreso"}
+                </h2>
+                <ul className="mt-7 flex flex-col gap-4">
+                  {activeItems.map((item) => (
+                    <ChecklistItem
+                      key={item}
+                      item={item}
+                      color={isEgreso ? "orange" : "green"}
+                    />
+                  ))}
+                </ul>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Columna de imagen sincronizada con revelación tipo cortina (clip-path) */}
+          <div
+            className={`relative h-[min(70vh,540px)] w-full overflow-hidden rounded-3xl border bg-dark-bg-alt shadow-2xl transition-colors duration-300 ${
+              isEgreso ? "border-amber/35" : "border-emerald-400/30"
+            }`}
+          >
+            <AnimatePresence mode="wait">
+              {activeImage && (
+                <motion.div
+                  key={phase}
+                  initial={{
+                    clipPath: isEgreso
+                      ? "inset(100% 0% 0% 0%)"
+                      : "inset(0% 0% 100% 0%)",
+                    scale: 1.06,
+                  }}
+                  animate={{
+                    clipPath: "inset(0% 0% 0% 0%)",
+                    scale: 1,
+                  }}
+                  exit={{ opacity: 0.25 }}
+                  transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 will-change-[clip-path,transform]"
+                >
+                  <img
+                    src={activeImage}
+                    alt={isEgreso ? "Perfil de Egreso" : "Perfil de Ingreso"}
+                    loading="eager"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                  <span
+                    className={`absolute bottom-5 left-5 rounded-full border px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider backdrop-blur-md ${
+                      isEgreso
+                        ? "border-amber/40 bg-amber/20 text-amber"
+                        : "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                    }`}
+                  >
+                    {isEgreso ? "02 · Perfil de Egreso" : "01 · Perfil de Ingreso"}
+                  </span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-/* ---------------- Campo Laboral ---------------- */
+/* ---------------- Campo Laboral (versión original restaurada) ---------------- */
 
 function CampoLaboralBlock({
   campoLaboral,
@@ -425,16 +439,8 @@ const ProfileAndFieldSection = memo(function ProfileAndFieldSection({
   perfilImages,
   campoLaboral,
 }: ProfileAndFieldSectionProps) {
-  const imagenIngreso = perfilImages?.[0];
-  const imagenEgreso = perfilImages?.[1];
-
-  const panels: Panel[] = [
-    { id: "titulo", type: "title", title, icon, image: titleImage },
-    { id: "points-ingreso", type: "points", title: "Perfil de Ingreso", items: perfilIngreso ?? [], color: "green" },
-    { id: "img-ingreso", type: "image", title: "Perfil de Ingreso", image: imagenIngreso },
-    { id: "points-egreso", type: "points", title: "Perfil de Egreso", items: perfilEgreso, color: "orange" },
-    { id: "img-egreso", type: "image", title: "Perfil de Egreso", image: imagenEgreso },
-  ];
+  const imagenIngreso = perfilImages?.[0] ?? titleImage;
+  const imagenEgreso = perfilImages?.[1] ?? titleImage;
 
   return (
     <section>
@@ -446,7 +452,14 @@ const ProfileAndFieldSection = memo(function ProfileAndFieldSection({
         campoLaboral={campoLaboral}
       />
       <div className="hidden lg:block">
-        <SequentialProfileAccordion panels={panels} />
+        <StickyProfilesShowcase
+          title={title}
+          icon={icon}
+          perfilIngreso={perfilIngreso}
+          perfilEgreso={perfilEgreso}
+          imagenIngreso={imagenIngreso}
+          imagenEgreso={imagenEgreso}
+        />
         <CampoLaboralBlock campoLaboral={campoLaboral} />
       </div>
     </section>

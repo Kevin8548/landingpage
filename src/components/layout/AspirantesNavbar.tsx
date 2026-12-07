@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import logo from "../../assets/tiid-symbol.png";
 import "./Navbar.css";
 
 const NAV_ITEMS = [
@@ -99,10 +100,14 @@ export default function AspirantesNavbar() {
           goBackHome();
         }}
       >
-        <span className="tid-logo-text">
-          UTT
-          <small>VOLVER AL INICIO</small>
-        </span>
+        <div className="tid-brand-wrapper">
+          <img src={logo} alt="Símbolo TIID" className="tid-logo-img" />
+          <span className="tid-brand-divider" aria-hidden="true" />
+          <span className="tid-logo-text" style={{ padding: 0 }}>
+            TIID
+            <small>VOLVER AL INICIO</small>
+          </span>
+        </div>
 
         <span className="tid-nav-line">
           <span

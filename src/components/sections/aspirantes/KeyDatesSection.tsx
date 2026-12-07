@@ -60,7 +60,7 @@ export const KeyDatesSection = ({
       <div className="pointer-events-none absolute inset-0 bg-noise opacity-25" />
       <div className="relative max-w-6xl mx-auto">
         <div className="max-w-xl mb-10 md:mb-14">
-          <span className="font-data text-xs font-medium uppercase tracking-[0.2em] text-[var(--orange)]">
+          <span className="font-data text-xs font-medium uppercase tracking-[0.2em] text-amber">
             Proceso de admisión
           </span>
           <h2 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-[var(--ink)] mt-3">
@@ -78,7 +78,7 @@ export const KeyDatesSection = ({
               <button
                 type="button"
                 onClick={handleAddDate}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--orange)] text-[var(--bg)] text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber text-[var(--bg)] text-sm font-semibold"
               >
                 <FiPlus className="w-4 h-4" /> Agregar la primera fecha
               </button>
@@ -93,7 +93,7 @@ export const KeyDatesSection = ({
                   key={d.id}
                   className={`group flex items-center shrink-0 lg:w-full rounded-xl border transition-colors ${
                     i === safeActiveDate
-                      ? "bg-[var(--ink)]/[0.06] border-[var(--orange)]/30"
+                      ? "bg-[var(--ink)]/[0.06] border-amber/30"
                       : "border-transparent hover:bg-[var(--ink)]/[0.03]"
                   }`}
                 >
@@ -106,9 +106,9 @@ export const KeyDatesSection = ({
                     <span
                       className={`font-data flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-medium shrink-0 transition-colors ${
                         i < safeActiveDate
-                          ? "bg-[var(--orange)]/20 text-[var(--orange)]"
+                          ? "bg-amber/20 text-amber"
                           : i === safeActiveDate
-                          ? "bg-[var(--orange)] text-[var(--bg)]"
+                          ? "bg-amber text-[var(--bg)]"
                           : "bg-[var(--ink)]/5 text-[var(--muted)]"
                       }`}
                     >
@@ -124,7 +124,7 @@ export const KeyDatesSection = ({
                       </span>
                       <span
                         className={`font-data text-[10px] uppercase tracking-wide truncate ${
-                          i === safeActiveDate ? "text-[var(--orange)]" : "text-[var(--muted)]/70"
+                          i === safeActiveDate ? "text-amber" : "text-[var(--muted)]/70"
                         }`}
                       >
                         {d.date}
@@ -132,7 +132,7 @@ export const KeyDatesSection = ({
                     </span>
                     <FiChevronRight
                       className={`hidden lg:block ml-auto w-4 h-4 shrink-0 transition-opacity ${
-                        i === safeActiveDate ? "opacity-100 text-[var(--orange)]" : "opacity-0"
+                        i === safeActiveDate ? "opacity-100 text-amber" : "opacity-0"
                       }`}
                     />
                   </button>
@@ -154,7 +154,7 @@ export const KeyDatesSection = ({
                 <button
                   type="button"
                   onClick={handleAddDate}
-                  className="flex items-center justify-center gap-2 shrink-0 lg:w-full px-4 py-3 rounded-xl border-2 border-dashed border-[var(--line)] text-[var(--muted)] hover:border-[var(--orange)]/40 hover:text-[var(--orange)] transition-colors text-sm font-medium"
+                  className="flex items-center justify-center gap-2 shrink-0 lg:w-full px-4 py-3 rounded-xl border-2 border-dashed border-[var(--line)] text-[var(--muted)] hover:border-amber/40 hover:text-amber transition-colors text-sm font-medium"
                 >
                   <FiPlus className="w-4 h-4" /> Agregar fecha
                 </button>
@@ -178,7 +178,7 @@ export const KeyDatesSection = ({
                   transition={{ duration: 0.35, ease: "easeOut" }}
                   className="relative"
                 >
-                  <span className="font-data text-[var(--orange)] text-xs font-medium uppercase tracking-wider">
+                  <span className="font-data text-amber text-xs font-medium uppercase tracking-wider">
                     Paso {safeActiveDate + 1} de {dateItems.length}
                   </span>
 
@@ -190,7 +190,7 @@ export const KeyDatesSection = ({
                         onChange={(e) => onUpdateField?.(dateItems[safeActiveDate].id, "date", e.target.value)}
                         onBlur={() => onSaveDate?.(dateItems[safeActiveDate].id)}
                         placeholder="Fecha de la etapa (ej. 15 de agosto de 2026)"
-                        className="font-data text-lg sm:text-xl md:text-2xl font-bold text-[var(--orange)] bg-transparent border-b border-dashed border-[var(--orange)]/50 focus:outline-none focus:border-[var(--orange)] w-full max-w-lg pb-1"
+                        className="font-data text-lg sm:text-xl md:text-2xl font-bold text-amber bg-transparent border-b border-dashed border-amber/50 focus:outline-none focus:border-amber w-full max-w-lg pb-1"
                       />
                       <input
                         type="text"
@@ -198,7 +198,7 @@ export const KeyDatesSection = ({
                         onChange={(e) => onUpdateField?.(dateItems[safeActiveDate].id, "title", e.target.value)}
                         onBlur={() => onSaveDate?.(dateItems[safeActiveDate].id)}
                         placeholder="Título de la etapa"
-                        className="font-display text-xl sm:text-2xl md:text-4xl font-semibold text-[var(--ink)] bg-transparent border-b border-dashed border-[var(--orange)]/50 focus:outline-none focus:border-[var(--orange)] w-full max-w-lg pb-1"
+                        className="font-display text-xl sm:text-2xl md:text-4xl font-semibold text-[var(--ink)] bg-transparent border-b border-dashed border-amber/50 focus:outline-none focus:border-amber w-full max-w-lg pb-1"
                       />
                       <textarea
                         value={dateItems[safeActiveDate].description}
@@ -206,13 +206,13 @@ export const KeyDatesSection = ({
                         onBlur={() => onSaveDate?.(dateItems[safeActiveDate].id)}
                         placeholder="Descripción de la etapa"
                         rows={3}
-                        className="text-[var(--muted)] leading-relaxed max-w-xl w-full bg-transparent border border-dashed border-[var(--line)] rounded-lg p-3 focus:outline-none focus:border-[var(--orange)]/50 resize-y"
+                        className="text-[var(--muted)] leading-relaxed max-w-xl w-full bg-transparent border border-dashed border-[var(--line)] rounded-lg p-3 focus:outline-none focus:border-amber/50 resize-y"
                       />
                     </div>
                   ) : (
                     <>
                       <div className="mt-3 mb-1">
-                        <span className="font-data text-xl sm:text-2xl md:text-3xl font-bold text-[var(--orange)] tracking-tight">
+                        <span className="font-data text-xl sm:text-2xl md:text-3xl font-bold text-amber tracking-tight">
                           {dateItems[safeActiveDate].date}
                         </span>
                       </div>
@@ -229,7 +229,7 @@ export const KeyDatesSection = ({
 
               <div className="relative mt-8 md:mt-10 h-1 w-full max-w-md bg-[var(--ink)]/5 rounded-full overflow-hidden">
                 <motion.div
-                  className="h-full bg-[var(--orange)] rounded-full"
+                  className="h-full bg-amber rounded-full"
                   animate={{ width: `${((safeActiveDate + 1) / dateItems.length) * 100}%` }}
                   transition={{ duration: 0.4, ease: "easeOut" }}
                 />

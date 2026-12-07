@@ -207,7 +207,7 @@ const FinalCTA = memo(function FinalCTA({ whatsappNumber = "5217712345678" }: Fi
         </motion.div>
 
         <p className="absolute bottom-4 z-10 max-w-xs px-4 text-center text-[10px] uppercase tracking-widest text-dark-green-primary sm:bottom-10 sm:max-w-none sm:text-xs">
-          Inscripciones Abiertas · Próximo Ciclo: Septiembre 2026
+          Inscripciones Abiertas · Próximo Ciclo: Septiembre 2027
         </p>
       </div>
       </section>

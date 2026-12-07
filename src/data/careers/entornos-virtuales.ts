@@ -49,6 +49,7 @@ export const entornosVirtuales: CareerDetail = {
   imageBack: entornosBack,
   imageFront: entornosFront,
   studyPlanImages: [studyPlan1, studyPlan2, studyPlan3],
+  studyPlanPdf: "planes/plan_estudios_entornos.pdf",
   perfilImages: [perfil1, perfil2, perfil3],
   stats: [
     { icon: "palette", label: "Creatividad", value: "100%", desc: "Orientado al diseño interactivo, modelado 3D y estrategias de marketing digital." },
@@ -65,12 +66,12 @@ export const entornosVirtuales: CareerDetail = {
       numero: 1,
       nivel: "Nivel de Fundamentos",
       materias: [
-        { nombre: "Inglés I", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
-        { nombre: "Desarrollo Humano y Valores", clave: false, docentes: ["Anabel García Fernández de Lara"] },
-        { nombre: "Fundamentos Matemáticos", clave: false, docentes: ["Plácido Hernández Martínez"] },
-        { nombre: "Fundamentos de Redes", clave: true, descripcion: "Conoce cómo se transmiten los datos en experiencias conectadas y multijugador.", docentes: ["Juan Gabriel Valencia Muñoz"] },
+        { nombre: "Inglés I", clave: false },
+        { nombre: "Desarrollo Humano y Valores", clave: false },
+        { nombre: "Fundamentos Matemáticos", clave: false },
+        { nombre: "Fundamentos de Redes", clave: true, descripcion: "Conoce cómo se transmiten los datos en experiencias conectadas y multijugador." },
         { nombre: "Física", clave: false },
-        { nombre: "Metodología de la Programación", clave: true, descripcion: "Estructura la lógica detrás de toda experiencia interactiva y flujo lógico digital.", docentes: ["Elizabeth Cortes Ramos", "Angelina Briones Cerezo"] },
+        { nombre: "Metodología de la Programación", clave: true, descripcion: "Estructura la lógica detrás de toda experiencia interactiva y flujo lógico digital." },
         { nombre: "Comunicación y Habilidades Digitales", clave: false }
       ]
     },
@@ -78,7 +79,7 @@ export const entornosVirtuales: CareerDetail = {
       numero: 2,
       nivel: "Socioemocional y Técnico",
       materias: [
-        { nombre: "Inglés II", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Inglés II", clave: false },
         { nombre: "Habilidades Socioemocionales y Manejo de Conflictos", clave: false },
         { nombre: "Cálculo Diferencial", clave: false },
         { nombre: "Conmutación y Enrutamiento de Redes", clave: false },
@@ -91,39 +92,39 @@ export const entornosVirtuales: CareerDetail = {
       numero: 3,
       nivel: "Diseño y Bases de Datos",
       materias: [
-        { nombre: "Inglés III", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Inglés III", clave: false },
         { nombre: "Desarrollo del Pensamiento y Toma de Decisiones", clave: false },
         { nombre: "Cálculo Integral", clave: false },
         { nombre: "Tópicos de Calidad para el Diseño de Software", clave: false },
         { nombre: "Bases de Datos", clave: true, descripcion: "Gestiona la información detrás de plataformas de comercio digital y experiencias interactivas." },
         { nombre: "Programación Orientada a Objetos", clave: true, descripcion: "Conceptos clave para estructurar comportamientos en entornos virtuales y videojuegos." },
-        { nombre: "Proyecto Integrador I", clave: false, docentes: ["Margarita Lima Esteban"] }
+        { nombre: "Proyecto Integrador I", clave: false }
       ]
     },
     {
       numero: 4,
       nivel: "Producción Audiovisual y Web",
       materias: [
-        { nombre: "Inglés IV", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
-        { nombre: "Ética Profesional", clave: false, docentes: ["Anabel García Fernández de Lara", "Estefanía Escobar Pérez"] },
+        { nombre: "Inglés IV", clave: false },
+        { nombre: "Ética Profesional", clave: false },
         { nombre: "Cálculo de Varias Variables", clave: false },
-        { nombre: "Modelado y Animación Digital", clave: true, descripcion: "Crea, texturiza y anima assets en tres dimensiones para entornos interactivos.", docentes: ["Sonia López Rodríguez"] },
-        { nombre: "Diseño Digital y Producción Audiovisual", clave: true, descripcion: "Produce contenido multimedia de calidad profesional para plataformas digitales.", docentes: ["Angelina Briones Cerezo"] },
-        { nombre: "Aplicaciones Web", clave: true, descripcion: "Construye plataformas web que sirven como escaparate de experiencias digitales.", docentes: ["Elizabeth Cortes Ramos", "Francisco López Briones"] },
-        { nombre: "Mercadotecnia Digital", clave: false, docentes: ["Angelina Briones Cerezo"] }
+        { nombre: "Modelado y Animación Digital", clave: true, descripcion: "Crea, texturiza y anima assets en tres dimensiones para entornos interactivos." },
+        { nombre: "Diseño Digital y Producción Audiovisual", clave: true, descripcion: "Produce contenido multimedia de calidad profesional para plataformas digitales." },
+        { nombre: "Aplicaciones Web", clave: true, descripcion: "Construye plataformas web que sirven como escaparate de experiencias digitales." },
+        { nombre: "Mercadotecnia Digital", clave: false }
       ]
     },
     {
       numero: 5,
       nivel: "Tecnologías Inmersivas",
       materias: [
-        { nombre: "Inglés V", clave: false, docentes: ["Ruth Cervantes Gaspar"] },
+        { nombre: "Inglés V", clave: false },
         { nombre: "Liderazgo de Equipos de Alto Desempeño", clave: false },
         { nombre: "Ecuaciones Diferenciales", clave: false },
         { nombre: "Aplicaciones para Realidad Aumentada", clave: true, descripcion: "Superpone contenido digital sobre el mundo real con fines educativos o comerciales." },
         { nombre: "Aplicaciones para Realidad Virtual", clave: true, descripcion: "Desarrolla escenarios totalmente inmersivos y simulaciones interactivas de vanguardia." },
-        { nombre: "Frameworks para Desarrollo Web", clave: true, descripcion: "Acelera la creación de plataformas interactivas usando herramientas modernas del mercado.", docentes: ["Francisco López Briones"] },
-        { nombre: "Proyecto Integrador II", clave: false, docentes: ["Margarita Lima Esteban"] }
+        { nombre: "Frameworks para Desarrollo Web", clave: true, descripcion: "Acelera la creación de plataformas interactivas usando herramientas modernas del mercado." },
+        { nombre: "Proyecto Integrador II", clave: false }
       ]
     },
     {
