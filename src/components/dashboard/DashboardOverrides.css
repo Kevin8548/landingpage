@@ -741,6 +741,9 @@ html.dark .dashboard-preview-events-button:hover {
   font-family: "Inter", sans-serif;
 }
 
+/* Las confirmaciones SweetAlert deben quedar por encima de los modales anidados. */
+.swal2-container { z-index: 1400 !important; }
+
 .dashboard-swal .swal2-title { color:var(--dash-ink); font-family:"Unbounded",sans-serif; font-size:clamp(19px,2.4vw,23px); font-weight:600; letter-spacing:-.045em; }
 .dashboard-swal .swal2-html-container { color:var(--dash-ink); font-family:"Inter",sans-serif; font-size:15px; line-height:1.5; }
 .dashboard-swal .swal2-input { display:block; width:calc(100% - 32px) !important; max-width:100%; min-width:0; box-sizing:border-box; margin:16px auto 0 !important; border:1px solid var(--dash-line); border-radius:9px; color:var(--dash-ink); background:color-mix(in srgb,var(--dash-bg) 94%,var(--dash-line)); font:500 15px "Inter",sans-serif; box-shadow:none; }
@@ -1994,6 +1997,7 @@ html.dark .dashboard-view-modal .dashboard-modal__footer {
 .dashboard-workshop-date-time.is-open { z-index: 50; }
 .dashboard-workshop-date-trigger { display: flex; width: 100%; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
 .dashboard-workshop-date-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-workshop-date-trigger > span.is-placeholder { color: var(--dash-muted); }
 .dashboard-workshop-date-trigger > svg:first-child { flex: none; color: var(--dash-green); }
 .dashboard-workshop-picker-chevron { flex: none; margin-left: auto; }
 .dashboard-workshop-calendar { width: min(294px, calc(100vw - 64px)); max-height: min(76vh, 590px); overflow-y: auto; scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track); scrollbar-width: thin; }
@@ -2394,11 +2398,16 @@ html.dark .dashboard-confirm-dialog__confirm.is-danger { border-color: #b34a41; 
 .dashboard-event-row { overflow:visible; }
 .dashboard-event-row.is-archived { opacity:.78; }
 .dashboard-event-more { position:relative; }
-.dashboard-event-more summary { display:inline-flex; min-height:32px; align-items:center; justify-content:center; gap:5px; padding:0 9px; border:1px solid var(--dash-line); border-radius:8px; color:var(--dash-muted); background:var(--dash-card); font:600 11px/1 "Inter",sans-serif; cursor:pointer; list-style:none; }
+.dashboard-event-more summary { display:inline-flex; min-height:32px; align-items:center; justify-content:center; gap:5px; padding:0 9px; border:1px solid var(--dash-line); border-radius:8px; color:var(--dash-muted); background:#fff; font:600 11px/1 "Inter",sans-serif; cursor:pointer; list-style:none; }
 .dashboard-event-more summary::-webkit-details-marker { display:none; }
 .dashboard-event-more summary:hover,.dashboard-event-more[open] summary { color:var(--dash-green); border-color:color-mix(in srgb,var(--dash-green) 55%,var(--dash-line)); }
-.dashboard-event-more__menu { position:absolute; z-index:40; top:calc(100% + 7px); right:0; display:grid; width:max-content; min-width:210px; gap:3px; padding:6px; border:1px solid var(--dash-line); border-radius:11px; background:var(--dash-card); box-shadow:0 14px 35px rgba(0,0,0,.22); }
+.dashboard-event-more__menu { position:absolute; z-index:40; top:calc(100% + 7px); right:0; display:grid; width:max-content; min-width:210px; gap:3px; padding:6px; border:1px solid var(--dash-line); border-radius:11px; background:#fff; box-shadow:0 14px 35px rgba(0,0,0,.22); }
+.dashboard-event-more__menu button { position:relative; z-index:1; }
+html.dark .dashboard-event-more summary { background:#22272f; }
+html.dark .dashboard-event-more__menu { background:#1c2026; }
 .dashboard-event-more__menu button { width:100%; justify-content:flex-start; border:0; background:transparent; text-align:left; }
+html.dark .dashboard-event-more__menu button { color:#a6e9b7; border-color:transparent; background:transparent; }
+html.dark .dashboard-event-more__menu button:hover:not(.is-danger) { color:#a6e9b7; border-color:#3a424d; background:#22272f; }
 .dashboard-event-more__menu button.is-danger { color:#c65c52; }
 .dashboard-event-more__menu button.is-danger:hover { color:#b23b34; border-color:transparent; background:color-mix(in srgb,#c65c52 10%,transparent); }
 .dashboard-event-more__divider { height:1px; margin:3px 4px; background:var(--dash-line); }

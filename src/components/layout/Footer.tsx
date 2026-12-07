@@ -10,6 +10,7 @@ import {
   FaClock,
 } from "react-icons/fa";
 import { SocialLinks } from "../ui/SocialLinks";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   const footerSocials = [
@@ -237,6 +238,13 @@ const Footer = () => {
             </span>
             Periodo de admisiones abierto
           </div>
+
+          <Link
+            to="/acceso"
+            className="w-fit text-sm text-light-text-muted transition-colors hover:text-light-orange-primary dark:text-dark-text-muted dark:hover:text-dark-orange-primary"
+          >
+            Universidad Tecnológica de Tlaxcala
+          </Link>
 
 
         </div>
