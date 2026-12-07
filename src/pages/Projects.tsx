@@ -49,9 +49,9 @@ export default function Projects() {
     .some((value) => (value ?? "").toLocaleLowerCase("es-MX").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(normalizedProjectSearch)));
   useEffect(() => {
     if (!isFormOpen && !viewingProject) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => { document.documentElement.style.overflow = previousOverflow; };
   }, [isFormOpen, viewingProject]);
 
   const openCreator = () => {
