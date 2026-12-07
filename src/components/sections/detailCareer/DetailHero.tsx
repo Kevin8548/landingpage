@@ -1,7 +1,7 @@
 // src/components/sections/detail/DetailHero.tsx
 import { memo } from "react";
 import { motion } from "motion/react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, FileDown } from "lucide-react";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 
@@ -12,6 +12,7 @@ interface DetailHeroProps {
     quote: string;
     perfilImages?: string[];
     studyPlanImages?: string[];
+    studyPlanPdf?: string;
     imageBack?: string;
   };
   videoSrc?: string;
@@ -33,6 +34,9 @@ const DetailHero = memo(function DetailHero({
     ? `${baseUrl}${videoSrc.startsWith("/") ? videoSrc.slice(1) : videoSrc}`
     : undefined;
   const webmPath = cleanVideoPath?.replace(".mp4", ".webm");
+  const pdfUrl = career.studyPlanPdf
+    ? `${baseUrl}${career.studyPlanPdf.startsWith("/") ? career.studyPlanPdf.slice(1) : career.studyPlanPdf}`
+    : undefined;
 
   return (
     <section className="relative flex min-h-[100svh] items-center overflow-hidden px-4 py-24 sm:min-h-dvh sm:px-6 sm:py-16 md:px-12 lg:px-16">
@@ -89,15 +93,19 @@ const DetailHero = memo(function DetailHero({
             "{career.quote}"
           </p>
 
-          <div className="flex w-full items-center sm:w-auto">
-            <Button
-              variant="primary"
-              icon={<ArrowDown size={16} />}
-              iconPosition="right"
-              className="w-full justify-center shadow-[0_0_25px_-5px] shadow-dark-orange-primary/60 sm:w-auto"
-            >
-              Explora nuestras carreras
-            </Button>
+          <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            {pdfUrl && (
+              <a
+                href={pdfUrl}
+                download
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-black/35 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:border-amber hover:bg-amber/20 hover:text-amber sm:w-auto"
+              >
+                <FileDown size={16} />
+                Plan de estudios (PDF)
+              </a>
+            )}
           </div>
         </motion.div>
       </div>

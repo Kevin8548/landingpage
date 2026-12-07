@@ -1,7 +1,6 @@
 import { motion } from "motion/react";
 import { FiArrowRight, FiPlus, FiTrash2, FiUpload } from "react-icons/fi";
-import paseDirectoImg from "../../../assets/A-2.jpeg";
-import type { Institution } from "../../../data/aspirantes";
+import { getAssetInstitutionLogo, type Institution } from "../../../data/aspirantes";
 
 export type InstitutionTextField = "name" | "description";
 
@@ -26,6 +25,14 @@ export const DirectPassSection = ({
   onAddInstitution,
   onDeleteInstitution,
 }: DirectPassSectionProps) => {
+  const visibleInstitutions = editMode
+    ? institutionItems
+    : institutionItems.filter(
+        (item) =>
+          item.name.trim().toLowerCase() !== "nueva institución" &&
+          item.name.trim().toLowerCase() !== "nueva institucion",
+      );
+
   return (
     <section id="pase-directo" className="relative py-16 sm:py-20 md:py-28 px-4 sm:px-6 bg-[var(--bg)]">
       <div className="pointer-events-none absolute inset-0 bg-noise opacity-25" />
@@ -42,27 +49,10 @@ export const DirectPassSection = ({
           </p>
         </div>
 
-        <motion.div
-          className="relative rounded-2xl overflow-hidden ring-1 ring-[var(--line)] shadow-2xl shadow-[var(--bg)]/60 mb-10 md:mb-14"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          whileHover={{ scale: 1.01 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5 }}
-        >
-          <img
-            src={paseDirectoImg}
-            alt="Plantel"
-            className="w-full h-56 md:h-72 object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)]/70 via-[var(--bg)]/10 to-transparent pointer-events-none" />
-          <div className="absolute bottom-5 left-6 text-xs font-medium text-[var(--ink)]/80">
-            Plantel principal
-          </div>
-        </motion.div>
-
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6">
-          {institutionItems.map(({ id, name, description, logo }, i) => (
+          {visibleInstitutions.map(({ id, name, description, logo }, i) => {
+            const resolvedLogo = getAssetInstitutionLogo(name, id) ?? logo;
+            return (
             <motion.div
               key={id}
               className="group relative flex flex-col items-start gap-4 p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--ink)]/[0.02] hover:bg-[var(--ink)]/[0.04] hover:border-[var(--green)]/20 transition-colors"
@@ -88,21 +78,23 @@ export const DirectPassSection = ({
 
               {editMode ? (
                 <div className="flex items-center gap-3 mt-6">
-                  {logo ? (
-                    <img
-                      src={logo}
-                      alt={name}
-                      className="w-14 h-14 rounded-full object-contain border border-[var(--line)] bg-[var(--ink)]/5 p-2"
-                    />
+                  {resolvedLogo ? (
+                    <div className="w-16 h-16 rounded-2xl border border-[var(--line)] bg-white p-2 flex items-center justify-center overflow-hidden shrink-0">
+                      <img
+                        src={resolvedLogo}
+                        alt={name}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
                   ) : (
-                    <div className="w-14 h-14 rounded-full border-2 border-dashed border-[var(--muted)]/40 flex items-center justify-center shrink-0">
+                    <div className="w-16 h-16 rounded-2xl border-2 border-dashed border-[var(--muted)]/40 flex items-center justify-center shrink-0">
                       <FiArrowRight className="w-5 h-5 text-[var(--green)]" />
                     </div>
                   )}
                   <div className="flex flex-col gap-1">
                     <label className="cursor-pointer inline-flex items-center gap-1 font-data text-[11px] text-[var(--green)] hover:underline">
                       <FiUpload className="w-3 h-3" />
-                      {logo ? "Cambiar logo" : "Subir logo"}
+                      {resolvedLogo ? "Cambiar logo" : "Subir logo"}
                       <input
                         type="file"
                         accept="image/*"
@@ -124,16 +116,20 @@ export const DirectPassSection = ({
                     )}
                   </div>
                 </div>
-              ) : logo ? (
-                <motion.img
-                  src={logo}
-                  alt={name}
-                  whileHover={{ scale: 1.1, rotate: -6 }}
+              ) : resolvedLogo ? (
+                <motion.div
+                  whileHover={{ scale: 1.08, rotate: -4 }}
                   transition={{ type: "spring", stiffness: 300, damping: 12 }}
-                  className="w-14 h-14 rounded-full object-contain border border-[var(--line)] bg-[var(--ink)]/5 p-2"
-                />
+                  className="w-16 h-16 rounded-2xl border border-[var(--line)] bg-white p-2 flex items-center justify-center overflow-hidden shadow-sm"
+                >
+                  <img
+                    src={resolvedLogo}
+                    alt={name}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </motion.div>
               ) : (
-                <div className="w-14 h-14 rounded-full border-2 border-dashed border-[var(--muted)]/40 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-2xl border-2 border-dashed border-[var(--muted)]/40 flex items-center justify-center">
                   <FiArrowRight className="w-5 h-5 text-[var(--green)]" />
                 </div>
               )}
@@ -168,7 +164,8 @@ export const DirectPassSection = ({
                 )}
               </div>
             </motion.div>
-          ))}
+            );
+          })}
 
           {editMode && (
             <button

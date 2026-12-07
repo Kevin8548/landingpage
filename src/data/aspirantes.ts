@@ -114,6 +114,18 @@ export const institutions: Institution[] = [
   },
 ];
 
+export function getAssetInstitutionLogo(name: string, id?: string): string | undefined {
+  const normalized = `${id ?? ""} ${name}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (normalized.includes("cbtis")) return cbtisLogo;
+  if (normalized.includes("cobat")) return cobatLogo;
+  if (normalized.includes("cecyte")) return cecyteLogo;
+  return undefined;
+}
+
 // Las tres ingenierías, con su ícono personalizado, acento de marca
 // (verde / naranja / teal) y ruta destino (pendiente de conectar). No es
 // editable desde el admin — es contenido fijo de la franja bajo el hero.

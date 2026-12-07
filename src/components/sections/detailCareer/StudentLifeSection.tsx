@@ -225,7 +225,8 @@ const StudentLifeSection = memo(function StudentLifeSection({ images }: Props) {
   return (
     <>
       <MobileStudentLife images={images} />
-      <section className="relative hidden h-screen overflow-hidden bg-dark-bg lg:block">
+      <div className="relative hidden bg-dark-bg lg:block lg:h-[165vh]">
+        <section className="sticky top-0 h-screen overflow-hidden bg-dark-bg">
         <div
           className="absolute inset-0 opacity-[0.08] pointer-events-none"
           style={{
@@ -247,7 +248,7 @@ const StudentLifeSection = memo(function StudentLifeSection({ images }: Props) {
           </span>
 
           <h2 className="text-6xl md:text-6xl lg:text-7xl font-bold tracking-tight bg-gradient-to-t from-amber-400 to-amber-800 bg-clip-text text-transparent">
-            T I E I D
+            T I I D
           </h2>
 
           <p className="max-w-xl text-base md:text-lg tracking-[0.2em] text-dark-text/70 leading-relaxed">
@@ -260,7 +261,8 @@ const StudentLifeSection = memo(function StudentLifeSection({ images }: Props) {
         </div>
 
         <ImageTrail images={images} className="absolute inset-0" />
-      </section>
+        </section>
+      </div>
     </>
   );
 });

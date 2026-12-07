@@ -1,5 +1,8 @@
 import { motion } from "motion/react";
+import { FaWhatsapp } from "react-icons/fa";
 import heroImg from "../../../assets/buildingP.jpg";
+
+const WHATSAPP_URL = "https://chat.whatsapp.com/IuDjMt9CBicDloHkIPTy5F";
 
 interface HeroSectionProps {
   title: string;
@@ -19,7 +22,7 @@ export const HeroSection = ({
   onSaveHero,
 }: HeroSectionProps) => {
   return (
-    <section className="relative min-h-screen flex items-center justify-center lg:justify-end overflow-hidden px-4 sm:px-6 md:px-16 py-28 lg:py-0">
+    <section className="relative min-h-screen flex items-center justify-center lg:justify-end overflow-hidden px-4 sm:px-6 md:px-16 py-28 lg:pt-28 lg:pb-16">
       {/* Background Layer */}
       <div className="absolute inset-0">
         <img
@@ -63,7 +66,7 @@ export const HeroSection = ({
             value={title}
             onChange={(e) => onTitleChange?.(e.target.value)}
             onBlur={() => onSaveHero?.()}
-            className="font-display text-4xl sm:text-5xl md:text-7xl font-extrabold leading-tight tracking-tighter mb-6 text-[var(--ink)] bg-white/5 border-2 border-dashed border-[var(--orange)]/50 rounded-2xl p-4 w-full focus:outline-none"
+            className="font-display text-4xl sm:text-5xl md:text-7xl font-extrabold leading-tight tracking-tighter mb-6 text-[var(--ink)] bg-white/5 border-2 border-dashed border-amber/50 rounded-2xl p-4 w-full focus:outline-none"
           />
         ) : (
           <motion.h1 
@@ -95,41 +98,26 @@ export const HeroSection = ({
           </motion.p>
         )}
 
-        {/* Action Buttons (CTAs) - Esto llena mucho el espacio */}
-        <motion.div 
+        {/* Botón de contacto por WhatsApp */}
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
-          className="flex flex-wrap gap-3 sm:gap-4 mb-10 sm:mb-12"
+          className="flex flex-wrap gap-3 sm:gap-4 mb-8 sm:mb-10"
         >
-          <button className="px-6 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base bg-[var(--green)] text-white font-bold rounded-full hover:scale-105 transition-transform shadow-lg shadow-[var(--green)]/20">
-            Ver Carreras
-          </button>
-          <button className="px-6 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base bg-transparent border border-[var(--ink)]/20 text-[var(--ink)] font-bold rounded-full hover:bg-[var(--ink)]/[0.03] transition-colors">
-            Ver Oferta Educativa
-          </button>
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2.5 px-6 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base bg-[var(--green)] text-[#050b08] font-bold rounded-full hover:scale-105 transition-transform shadow-lg shadow-[var(--green)]/25"
+          >
+            <FaWhatsapp className="text-lg sm:text-xl shrink-0" />
+            Comunícate con nosotros
+          </a>
         </motion.div>
 
-        {/* Stats / Quick Info */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
-          className="py-6 sm:py-8 border-t border-[var(--ink)]/10"
-        >
-          <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--muted)] mb-4 sm:mb-6 font-bold">
-            Instituciones que nos respaldan:
-          </p>
-          <div className="flex flex-wrap gap-5 sm:gap-8 opacity-40 grayscale hover:grayscale-0 transition-all">
-            {/* Reemplaza con tus iconos/logos */}
-            <div className="h-8 w-20 bg-[var(--muted)] rounded-md animate-pulse" title="Logo SEP" />
-            <div className="h-8 w-20 bg-[var(--muted)] rounded-md animate-pulse" title="Logo Acreditadora" />
-            <div className="h-8 w-20 bg-[var(--muted)] rounded-md animate-pulse" title="Empresa Aliada" />
-          </div>
-        </motion.div>
-
-        <footer className="mt-4">
-           <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--muted)]">
+        <footer className="pt-6 border-t border-[var(--ink)]/10">
+          <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--muted)]">
             Campus El Carmen Xalpatlahuaya, Tlaxcala
           </p>
         </footer>

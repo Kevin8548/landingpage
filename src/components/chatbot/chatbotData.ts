@@ -303,5 +303,5 @@ export const CAREER_PROFILES: Record<
 export const DEFAULT_SUGGESTIONS = [
   "Conocer carreras",
   "Ver eventos",
-  "Orientación vocacional",
+  "Hacer test",
 ];
