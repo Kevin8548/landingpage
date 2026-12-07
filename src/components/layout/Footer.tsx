@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   FaFacebookF,
   FaInstagram,
@@ -15,8 +15,6 @@ import uttFooterBg from "../../assets/utt_footer.jpeg";
 import logo from "../../assets/letrasDark.svg";
 
 const Footer = () => {
-  const navigate = useNavigate();
-
   const footerSocials = [
     {
       icon: <FaFacebookF />,
@@ -259,15 +257,12 @@ const Footer = () => {
               Periodo de admisiones abierto
             </div>
 
-            <button
-              type="button"
-              className="tid-nav-login"
-              onClick={() => navigate("/acceso")}
+            <Link
+              to="/acceso"
+              className="w-fit text-sm text-light-text-muted transition-colors hover:text-amber dark:text-dark-text-muted"
             >
-              <span className="tid-nav-login__text">
-                Universidad Tecnológica de Tlaxcala
-              </span>
-            </button>
+              Universidad Tecnológica de Tlaxcala
+            </Link>
           </div>
         </div>
       </div>

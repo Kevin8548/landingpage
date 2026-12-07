@@ -79,8 +79,8 @@ export default function ProfileSettingsModal({
 
     useEffect(() => {
         if (!open) return;
-        const oldOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
+        const oldOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = "hidden";
 
         const handleEscape = (event: KeyboardEvent) => {
         if (event.key === "Escape") onClose();
@@ -88,7 +88,7 @@ export default function ProfileSettingsModal({
         document.addEventListener("keydown", handleEscape);
 
         return () => {
-        document.body.style.overflow = oldOverflow;
+        document.documentElement.style.overflow = oldOverflow;
         document.removeEventListener("keydown", handleEscape);
         };
     }, [open, onClose]);

@@ -103,11 +103,11 @@ export default function StudentActivities() {
   })();
   useEffect(() => {
     if (!selectedWorkshopId) return;
-    const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const oldOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSelectedWorkshopId(null); };
     document.addEventListener("keydown", closeOnEscape);
-    return () => { document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", closeOnEscape); };
+    return () => { document.documentElement.style.overflow = oldOverflow; document.removeEventListener("keydown", closeOnEscape); };
   }, [selectedWorkshopId]);
   const reserve = async (workshop: Workshop) => {
     setBusy(workshop.id); setError("");
