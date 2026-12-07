@@ -142,6 +142,9 @@ export default function CareerDetail() {
 
       <section id="detalle-vida">
         <StudentLifeSection images={career.studentLife} />
+      </section>
+
+      <section id="detalle-docentes">
         <ProfessorsSection careerSlug={career.slug} careerTitle={career.title} />
         <FinalCTA />
       </section>

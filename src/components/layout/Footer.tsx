@@ -259,9 +259,9 @@ const Footer = () => {
 
             <Link
               to="/acceso"
-              className="w-fit text-sm text-light-text-muted transition-colors hover:text-amber dark:text-dark-text-muted"
+              className="inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-amber/50 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-light-text-muted transition-colors hover:border-amber hover:text-amber dark:text-dark-text-muted [font-family:'JetBrains_Mono']"
             >
-              Universidad Tecnológica de Tlaxcala
+              Ingresar
             </Link>
           </div>
         </div>
