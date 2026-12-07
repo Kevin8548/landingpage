@@ -334,11 +334,11 @@ export default function ProfileSettingsModal({
                     )}
                   </div>
 
-                  <p className="profile-settings-note">
-                    {audience === "student"
-                      ? "Tus datos escolares son de solo lectura y provienen del padrón registrado por tu tutor. Si detectas algún error, repórtalo con tu tutor."
-                      : "El cambio de contraseña estará disponible próximamente."}
-                  </p>
+                  {audience === "student" && (
+                    <p className="profile-settings-note">
+                      Tus datos escolares son de solo lectura y provienen del padrón registrado por tu tutor. Si detectas algún error, repórtalo con tu tutor.
+                    </p>
+                  )}
                 </div>
               </>
             )
