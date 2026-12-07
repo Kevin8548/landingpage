@@ -1,6 +1,6 @@
 const networkFailure = /failed to fetch|fetch failed|failed to send a request|networkerror|network error|load failed|err_name_not_resolved|name_not_resolved|connection (?:refused|reset|timed out)|timed? ?out|timeout|internet disconnected/i;
 const technicalFailure = /typeerror|supabase|postgrest|postgres(?:ql)?|sqlstate|schema cache|row level security|\brls\b|permission denied|jwt|http\s*[45]\d\d|non-2xx|edge function|failed to invoke|relation .* does not exist|column .* does not exist|could not find the function|violates .* constraint|duplicate key|\b(pgrst|[0-9a-z]{5})\d{2,}\b/i;
-const spanishMessage = /^(?:no |la |el |tu |esta |este |ese |selecciona |completa |ingresa |correo |contraseña|contraseñas|matrícula|fecha |horario|cupo|ya |se |escribe |debes |necesitas |intenta |revisa |la nueva |el servicio |esta cuenta|no encontramos|no pudimos|el taller|el evento)/i;
+const spanishMessage = /^(?:no |una |un |la |el |tu |esta |este |ese |selecciona |completa |ingresa |correo |contraseña|contraseñas|matrícula|fecha |horario|cupo|ya |se |escribe |debes |necesitas |intenta |revisa |la nueva |el servicio |esta cuenta|no encontramos|no pudimos|el taller|el evento)/i;
 
 function extractMessage(error: unknown): string {
   if (typeof error === "string") return error.trim();
