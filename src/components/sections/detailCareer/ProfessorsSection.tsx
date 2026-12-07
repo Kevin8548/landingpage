@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import {
   BookOpen,
   Check,
@@ -6,7 +6,6 @@ import {
   GraduationCap,
   MousePointerClick,
   RotateCcw,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -49,25 +48,6 @@ export default function ProfessorsSection({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  // Permite seleccionar un docente automáticamente al darle clic desde el Plan de Estudios
-  useEffect(() => {
-    const handleSelectFromStudyPlan = (event: Event) => {
-      const name = (event as CustomEvent<string>).detail;
-      if (!name) return;
-      const match = PROFESSORS.find(
-        (prof) =>
-          prof.careers.includes(careerSlug as CareerSlug) &&
-          prof.name.toLowerCase() === name.toLowerCase(),
-      );
-      if (match) setSelectedId(match.id);
-    };
-
-    window.addEventListener("utt:select-professor", handleSelectFromStudyPlan);
-    return () => {
-      window.removeEventListener("utt:select-professor", handleSelectFromStudyPlan);
-    };
-  }, [careerSlug]);
-
   // Trazador de siluetas solo para modo desarrollo (pnpm dev)
   const [tracePoints, setTracePoints] = useState<Array<{ x: number; y: number }>>([]);
   const [copiedTrace, setCopiedTrace] = useState(false);
@@ -105,15 +85,12 @@ export default function ProfessorsSection({
   return (
     <section
       id="detalle-profesores"
-      className="relative bg-[#080a09] px-5 py-20 text-[#f4f5f3] sm:px-8 lg:py-24"
+      className="relative bg-[#080a09] text-[#f4f5f3] lg:h-[165vh]"
     >
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 max-w-2xl">
-          <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Claustro docente · División TI
-          </p>
-          <h2 className="mt-3 font-['Unbounded',sans-serif] text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+      <div className="px-5 py-20 sm:px-8 lg:sticky lg:top-0 lg:flex lg:h-screen lg:items-center lg:overflow-hidden lg:py-16">
+      <div className="mx-auto w-full max-w-6xl">
+        <div className="mb-8 max-w-2xl">
+          <h2 className="font-['Unbounded',sans-serif] text-2xl font-semibold tracking-tight text-white sm:text-4xl">
             Conoce a tus profesores
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-white/65 sm:text-base">
@@ -303,10 +280,6 @@ export default function ProfessorsSection({
               className="rounded-2xl border border-amber-400/30 bg-white/[0.04] p-6 shadow-xl backdrop-blur-sm animate-in fade-in duration-200"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  <GraduationCap className="h-3.5 w-3.5" />
-                  Docente seleccionado
-                </div>
                 <button
                   type="button"
                   onClick={() => setSelectedId(null)}
@@ -363,6 +336,7 @@ export default function ProfessorsSection({
             </aside>
           )}
         </div>
+      </div>
       </div>
     </section>
   );

@@ -75,7 +75,7 @@ function ScrollManager() {
 function AppFooter() {
   const { pathname } = useLocation();
 
-  if (pathname === "/acceso" || pathname === "/alumno/actividades" || pathname.startsWith("/dashboard") || ["/eventos", "/proyectos", "/aspirantes"].includes(pathname)) {
+  if (pathname === "/acceso" || pathname === "/alumno/actividades" || pathname.startsWith("/dashboard") || ["/eventos", "/proyectos"].includes(pathname)) {
     return null;
   }
 

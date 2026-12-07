@@ -112,7 +112,7 @@ export default function AspirantesAdmin() {
       `}</style>
 
       {editMode && (
-        <div className="sticky top-0 z-40 bg-[var(--orange)] text-[var(--bg)] text-center text-[11px] font-data uppercase tracking-wider py-2 px-4">
+        <div className="sticky top-0 z-40 bg-amber text-[var(--bg)] text-center text-[11px] font-data uppercase tracking-wider py-2 px-4">
           Modo edición activo — los cambios se guardan directo en la base de datos
         </div>
       )}
@@ -165,7 +165,7 @@ export default function AspirantesAdmin() {
           onClick={() => setEditMode((v) => !v)}
           className={`pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full font-data text-xs uppercase tracking-wider font-medium shadow-lg transition-colors ${
             editMode
-              ? "bg-[var(--orange)] text-[var(--bg)]"
+              ? "bg-amber text-[var(--bg)]"
               : "bg-[var(--ink)] text-[var(--bg)] hover:bg-[var(--green)]"
           }`}
         >

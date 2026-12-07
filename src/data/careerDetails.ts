@@ -2,7 +2,6 @@ export interface Materia {
   nombre: string;
   clave: boolean;
   descripcion?: string;
-  docentes?: string[];
 }
 
 export interface StudentLifeImage {
@@ -25,6 +24,7 @@ export interface CareerDetail {
   imageBack?: string;
   imageFront?: string;
   studyPlanImages: string[];
+  studyPlanPdf?: string;
   perfilImages?: string[];
   stats: { icon: string; label: string; value: string; desc: string }[];
   metodologia: { titulo: string; texto: string };

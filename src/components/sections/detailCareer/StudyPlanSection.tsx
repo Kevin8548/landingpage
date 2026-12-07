@@ -1,7 +1,7 @@
 // components/sections/StudyPlanSection.tsx
-import { memo, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { ChevronDown, UserRound } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { Cuatrimestre, Materia } from "../../../data/careerDetails";
 
 interface StudyPlanSectionProps {
@@ -20,15 +20,6 @@ function chunkInPairs<T>(items: T[]): T[][] {
 // Cuatrimestres 1-6 pertenecen a TSU, 7-10 a Ingeniería.
 function getPrograma(pair: Cuatrimestre[]): string {
   return pair[0].numero <= 6 ? "TSU" : "ING";
-}
-
-function jumpToProfessor(professorName: string) {
-  window.dispatchEvent(
-    new CustomEvent("utt:select-professor", { detail: professorName }),
-  );
-  document
-    .getElementById("detalle-profesores")
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 const MateriaItem = memo(function MateriaItem({ materia }: { materia: Materia }) {
@@ -54,22 +45,6 @@ const MateriaItem = memo(function MateriaItem({ materia }: { materia: Materia })
         <p className="mt-1 text-xs text-dark-text-muted leading-snug">
           {materia.descripcion}
         </p>
-      )}
-      {materia.docentes && materia.docentes.length > 0 && (
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {materia.docentes.map((docente) => (
-            <button
-              key={docente}
-              type="button"
-              onClick={() => jumpToProfessor(docente)}
-              title={`Ver perfil de ${docente} en la foto del claustro`}
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300/90 transition-colors hover:border-amber/60 hover:bg-amber/15 hover:text-amber cursor-pointer"
-            >
-              <UserRound className="h-2.5 w-2.5 shrink-0" />
-              <span>{docente}</span>
-            </button>
-          ))}
-        </div>
       )}
     </li>
   );
@@ -100,18 +75,28 @@ const StudyImagePanel = memo(function StudyImagePanel({ src }: { src?: string })
 
   return (
     <div
-      className="w-full lg:w-[min(24%,280px)] h-40 lg:h-full shrink-0 rounded-2xl overflow-hidden
-                 border border-amber/25 relative"
+      className="w-full lg:w-[min(28%,340px)] h-56 sm:h-64 lg:h-full shrink-0 rounded-2xl overflow-hidden
+                 border border-amber/25 bg-dark-bg relative flex items-center justify-center p-2"
     >
+      {/* Fondo ambiental difuminado para rellenar el marco sin cortar la foto */}
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        loading="eager"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-dark-bg-alt/70 via-dark-bg/20 to-dark-bg/70" />
+
+      {/* Imagen principal completa sin recortes (funciona igual para fotos horizontales y verticales) */}
       <img
         src={src}
         alt="Estudiantes en actividades del plan de estudios"
-        loading="lazy"
+        loading="eager"
         decoding="async"
-        fetchPriority="low"
-        className="w-full h-full object-cover"
+        className="relative z-10 max-h-full max-w-full rounded-xl object-contain shadow-lg"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-dark-bg-alt via-transparent to-transparent" />
     </div>
   );
 });
@@ -307,6 +292,23 @@ const StudyPlanSection = memo(function StudyPlanSection({
 }: StudyPlanSectionProps) {
   const targetRef = useRef<HTMLDivElement>(null);
   const pairs = useMemo(() => chunkInPairs(cuatrimestres), [cuatrimestres]);
+
+  // Precarga y decodifica las imágenes del plan de estudios desde que se abre
+  // la carrera para que aparezcan al instante cuando deslizan las tarjetas.
+  useEffect(() => {
+    const preloaded = studyPlanImages.filter(Boolean).map((src) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+      if (typeof img.decode === "function") {
+        void img.decode().catch(() => {});
+      }
+      return img;
+    });
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [studyPlanImages]);
 
   const { scrollYProgress } = useScroll({
     target: targetRef,

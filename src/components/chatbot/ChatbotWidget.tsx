@@ -62,6 +62,28 @@ interface ChatMessage {
         }
     }
 
+    const HUBBI_GREETINGS: readonly string[] = [
+        "¡Hola! Soy **Hubbi**. Si tienes una duda, yo tengo la respuesta (o la busco contigo).",
+        "¡Hola! Soy **Hubbi** y sé de horarios, eventos y talleres. ¿Por dónde empezamos?",
+        "¡Hola! Soy **Hubbi** y no tengo clases, pero sí muchas respuestas. ¿Qué necesitas saber?",
+        "¡Hola! Soy **Hubbi**, tu compañero virtual en la UTT. Pregúntame lo que necesites, ¡estoy aquí para ayudarte!",
+    ];
+
+    function createInitialMessage(excludeText?: string): ChatMessage {
+        const pool = excludeText
+            ? HUBBI_GREETINGS.filter((g) => g !== excludeText)
+            : HUBBI_GREETINGS;
+        const text = pool[Math.floor(Math.random() * pool.length)];
+        return {
+            id: "init-1",
+            sender: "bot",
+            text,
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            // HU-08 Criterio: 3 accesos rápidos iniciales
+            suggestions: ["Conocer carreras", "Ver eventos", "Hacer test"],
+        };
+    }
+
     export default function ChatbotWidget() {
     const [isOpen, setIsOpen] = useState(false);
     // Estado inicial con los eventos de respaldo
@@ -128,18 +150,19 @@ interface ChatMessage {
       };
     }, [pathname, isOpen]);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-    // Mensaje inicial de bienvenida (HU-08)
-    const initialMessage: ChatMessage = {
-        id: "init-1",
-        sender: "bot",
-        text: "¡Hola! Bienvenido al portal universitario. ¿En qué te puedo orientar hoy?",
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        // HU-08 Criterio: 3 accesos rápidos iniciales
-        suggestions: ["Conocer carreras", "Ver eventos", "Hablar con el asistente"],
-    };
+    const [messages, setMessages] = useState<ChatMessage[]>(() => [
+        createInitialMessage(),
+    ]);
 
-    const [messages, setMessages] = useState<ChatMessage[]>([initialMessage]);
+    // Ajusta automáticamente la altura del input cuando la pregunta es larga
+    useEffect(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    }, [inputText, isOpen]);
 
     // Auto-scroll al recibir un nuevo mensaje
     useEffect(() => {
@@ -226,7 +249,8 @@ interface ChatMessage {
         step: 0,
         scores: { "desarrollo-software": 0, redes: 0, "entornos-virtuales": 0 },
         });
-        setMessages([initialMessage]);
+        const currentGreeting = messages[0]?.id === "init-1" ? messages[0].text : undefined;
+        setMessages([createInitialMessage(currentGreeting)]);
     };
     const handleStartVocationalFromPrompt = () => {
       setShowCareerPrompt(false);
@@ -255,7 +279,7 @@ interface ChatMessage {
 
                 <p className="pr-5 text-xs font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Asistente UTT
+                  Hubbi · UTTHUB
                 </p>
                 <p className="mt-1.5 text-[13px] leading-snug text-slate-200">
                   ¿Aún no decides carrera? ¿Quieres realizar un <strong className="text-white">test vocacional</strong>?
@@ -286,7 +310,7 @@ interface ChatMessage {
                 setIsOpen(true);
               }}
               className="group relative flex items-center gap-3 px-4 py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 border border-emerald-300/30 cursor-pointer"
-              aria-label="Abrir asistente virtual"
+              aria-label="Abrir asistente virtual Hubbi"
             >
               <div className="relative">
                 <Bot className="w-6 h-6 text-slate-950" />
@@ -302,7 +326,7 @@ interface ChatMessage {
                 )}
               </div>
               <span className="text-sm font-bold tracking-wide hidden lg:inline">
-                Asistente Virtual
+                Hubbi
               </span>
             </button>
           </div>
@@ -320,12 +344,12 @@ interface ChatMessage {
                 </div>
                 <div>
                     <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                    Asistente UTT
+                    Hubbi · UTTHUB
                     <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                     </h3>
                     <p className="text-[11px] text-emerald-400/80 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-                    En línea • Sin registro
+                    Asistente oficial • En línea
                     </p>
                 </div>
                 </div>
@@ -364,7 +388,7 @@ interface ChatMessage {
                         : "bg-[#132219] text-slate-200 border border-emerald-500/20 rounded-bl-xs shadow-inner"
                     }`}
                     >
-                    <p className="whitespace-pre-line leading-relaxed text-[13.5px]">
+                    <p className="whitespace-pre-line break-words leading-relaxed text-[13.5px]">
                         {formatMessageText(msg.text)}
                     </p>
 
@@ -413,25 +437,32 @@ interface ChatMessage {
                 <div ref={messagesEndRef} />
             </div>
 
-            {/* Caja de Entrada de Texto */}
+            {/* Caja de Entrada de Texto (auto-expandible para preguntas largas) */}
             <form
                 onSubmit={(e) => {
                 e.preventDefault();
                 handleSendMessage();
                 }}
-                className="p-3 bg-[#0d1812] border-t border-white/10 flex items-center gap-2"
+                className="p-3 bg-[#0d1812] border-t border-white/10 flex items-end gap-2"
             >
-                <input
-                type="text"
+                <textarea
+                ref={textareaRef}
+                rows={1}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                    }
+                }}
                 placeholder="Haz una pregunta o elige una opción..."
-                className="flex-1 bg-slate-900/90 text-white placeholder-slate-500 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-400 transition-colors"
+                className="flex-1 max-h-[120px] resize-none overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-slate-900/90 text-white placeholder-slate-500 text-xs sm:text-sm leading-relaxed px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-400 transition-colors"
                 />
                 <button
                 type="submit"
                 disabled={!inputText.trim()}
-                className="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-slate-950 transition-colors cursor-pointer"
+                className="shrink-0 p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-slate-950 transition-colors cursor-pointer"
                 aria-label="Enviar mensaje"
                 >
                 <Send className="w-4 h-4" />
