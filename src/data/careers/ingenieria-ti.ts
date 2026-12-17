@@ -1,15 +1,18 @@
 import type { CareerDetail } from "../careerDetails";
+import { resolveNumberedImages } from "./careerAssets";
 
 // Ingeniería es continuación de las TSU: no tiene Hero, perfil de ingreso
 // ni vida estudiantil propios — solo aporta su plan de estudios (materias).
-import studyPlan1 from "../../assets/careers/ingenieria/study-1.jpg";
-import studyPlan2 from "../../assets/careers/ingenieria/study-2.jpg";
+const careerMedia = import.meta.glob<string>(
+  "../../assets/careers/ingenieria/study-{1,2}.{avif,webp,jpg,jpeg,png,AVIF,WEBP,JPG,JPEG,PNG}",
+  { eager: true, import: "default" },
+);
 
 export const ingenieriaTI: CareerDetail = {
   id: "ingenieria-ti",
   nombre: "Ingeniería en Tecnologías de la Información e Innovación Digital",
   quote: "Lidera la transformación tecnológica integrando Inteligencia Artificial, Internet de las Cosas y Ciencia de Datos.",
-  studyPlanImages: [studyPlan1, studyPlan2],
+  studyPlanImages: resolveNumberedImages(careerMedia, "study", 2),
   stats: [
     { icon: "cpu", label: "Innovación", value: "IoT/IA", desc: "Materias fuertemente orientadas a tecnologías disruptivas y emergentes." },
     { icon: "briefcase", label: "Perfil Gerencial", value: "100%", desc: "Preparado para la gestión de proyectos de TI a gran escala y toma de decisiones." },
