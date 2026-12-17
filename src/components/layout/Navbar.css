@@ -8,7 +8,7 @@
   inset: 0 0 auto;
   z-index: 50;
   display: grid;
-  /* Marca + los cuatro enlaces; antes había una sexta columna vacía. */
+  /* Marca + los cuatro enlaces por defecto (Aspirantes y Carreras). */
   grid-template-columns: 1.7fr repeat(4, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
@@ -20,6 +20,14 @@
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+.tid-nav.tid-nav--main {
+  grid-template-columns: 1.3fr repeat(6, minmax(0, 1fr));
+}
+
+.tid-nav.tid-nav--career {
+  grid-template-columns: 1.5fr repeat(5, minmax(0, 1fr));
 }
 
 .auth-field--full {
@@ -203,7 +211,7 @@
   }
 
   .tid-mobile-menu.is-open {
-    max-height: 360px;
+    max-height: 460px;
     opacity: 1;
     padding: 12px 0 8px;
     border-top-color: rgba(255, 255, 255, 0.08);
@@ -368,7 +376,7 @@
   }
 
   .tid-mobile-menu.is-open {
-    max-height: 360px;
+    max-height: 460px;
     opacity: 1;
     padding: 12px 0 8px;
     border-top-color: rgba(255, 255, 255, 0.08);

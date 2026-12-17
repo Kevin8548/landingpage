@@ -16,6 +16,7 @@ import FuturoReveal from "./components/sections/Futuro_Reveal";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import RouteErrorBoundary from "./components/ui/RouteErrorBoundary";
 import Eventos from "./components/sections/eventos";
+import GameShowcase from "./components/sections/GameShowcase";
 import RequireAdmin from "./components/auth/RequireAdmin";
 import RequirePreviewAccess from "./components/auth/RequirePreviewAccess";
 import NotFound from "./pages/NotFound";
@@ -132,6 +133,8 @@ export default function App() {
                 <section id="eventos">
                   <Eventos />
                 </section>
+
+                <GameShowcase />
 
                 <section id="aspirantes">
                   <Aspirantes />

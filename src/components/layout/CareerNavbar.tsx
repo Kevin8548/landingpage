@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { label: "Plan de estudios", href: "#detalle-plan" },
   { label: "Perfil y campo laboral", href: "#detalle-perfil" },
   { label: "Vida estudiantil", href: "#detalle-vida" },
+  { label: "Docentes", href: "#detalle-docentes" },
 ];
 
 const SECTION_IDS = [
@@ -16,6 +17,7 @@ const SECTION_IDS = [
   "detalle-plan",
   "detalle-perfil",
   "detalle-vida",
+  "detalle-docentes",
 ];
 
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
@@ -91,7 +93,7 @@ export default function CareerNavbar() {
   };
 
   return (
-    <nav className="tid-nav" aria-label="Navegación de la carrera">
+    <nav className="tid-nav tid-nav--career" aria-label="Navegación de la carrera">
       <a
         className="tid-nav-brand"
         href={import.meta.env.BASE_URL}

@@ -8,6 +8,8 @@ const NAV_ITEMS = [
   { label: "¿Por qué TI?", href: "#por-que-ti" },
   { label: "Carreras", href: "#carreras" },
   { label: "Eventos", href: "#eventos" },
+  { label: "Proyectos", href: "#proyectos" },
+  { label: "Videojuego", href: "#videojuego" },
   { label: "Aspirantes", href: "#aspirantes" },
 ];
 
@@ -16,6 +18,8 @@ const SECTION_IDS = [
   "por-que-ti",
   "carreras",
   "eventos",
+  "proyectos",
+  "videojuego",
   "aspirantes",
 ];
 
@@ -38,9 +42,15 @@ export default function Navbar() {
         1,
       );
 
-      const sectionStarts = SECTION_IDS.map(
-        (id) => document.getElementById(id)?.offsetTop ?? 0,
-      );
+      const rawStarts = SECTION_IDS.map((id) => {
+        const el = document.getElementById(id);
+        return el ? el.offsetTop : null;
+      });
+      const sectionStarts = rawStarts.map((val, idx) => {
+        if (val !== null) return val;
+        const nextVal = rawStarts.slice(idx + 1).find((v): v is number => v !== null);
+        return nextVal ?? maxScroll;
+      });
 
       const progressBySection = sectionStarts.map((start, index) => {
         const end =
@@ -85,7 +95,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="tid-nav" aria-label="Navegación principal">
+    <nav className="tid-nav tid-nav--main" aria-label="Navegación principal">
       <a
         className="tid-nav-brand"
         href="#hero"
