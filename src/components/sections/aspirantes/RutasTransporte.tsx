@@ -43,8 +43,8 @@ export const RutasTransporte = () => {
     });
 
     // Capa de mapa estilo OSM estándar / Google-like claro
-    L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_4xlh_1_cf1a01f2f4a28872c616bf5b',
+  L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
     {
         attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
